@@ -333,23 +333,17 @@
   /* ---------- Listening board ---------- */
   var MODELS = [
     {
-      id: 'audex-2b', name: 'Audex-2B', sub: 'In-domain · autoregressive generator · Base + six training rewards',
+      id: 'audex-2b', name: 'Audex-2B', sub: 'In-domain · autoregressive generator · Base vs. DuetJudge-optimized',
       rows: [
         { key: 'base', name: 'Base (no RL)', sub: 'Audex-2B initialization', cls: 'base primary', badge: 'base' },
-        { key: 'ours', name: 'DuetJudge (ours)', sub: 'GSPO with pairwise rewards from the frozen judge', cls: 'ours primary', badge: 'ours' },
-        { divider: 'Other training rewards (pointwise scores)' },
-        { key: 'aes_pq', name: 'Audiobox-PQ', sub: 'production-quality score, audio only' },
-        { key: 'cmi_musicality', name: 'CMI-RM Musicality', sub: 'musicality score' },
-        { key: 'cmi_alignment', name: 'CMI-RM Alignment', sub: 'caption-alignment score' },
-        { key: 'muq', name: 'MuQ-MuLan', sub: 'music–text similarity' },
-        { key: 'tunejury', name: 'TuneJury', sub: 'overall preference score' }
+        { key: 'ours', name: 'DuetJudge-optimized (ours)', sub: 'Base after RL with DuetJudge as the reward model', cls: 'ours primary', badge: 'ours' }
       ]
     },
     {
-      id: 'audex-30b', name: 'Audex-30B-A3B', sub: 'In-domain · larger autoregressive generator · Base vs. DuetJudge',
+      id: 'audex-30b', name: 'Audex-30B-A3B', sub: 'In-domain · larger autoregressive generator · Base vs. DuetJudge-optimized',
       rows: [
         { key: 'base', name: 'Base (no RL)', sub: 'Audex-30B-A3B initialization', cls: 'base primary', badge: 'base' },
-        { key: 'ours', name: 'DuetJudge (ours)', sub: 'GSPO with pairwise rewards from the frozen judge', cls: 'ours primary', badge: 'ours' }
+        { key: 'ours', name: 'DuetJudge-optimized (ours)', sub: 'Base after RL with DuetJudge as the reward model', cls: 'ours primary', badge: 'ours' }
       ]
     }
   ];
@@ -367,7 +361,7 @@
     models.forEach(function (g, i) {
       html += '<button type="button" role="tab" id="tab-model-' + g.m.id + '" data-model="' + g.m.id + '" aria-controls="model-' + g.m.id + '" aria-selected="' + (i === 0) + '" tabindex="' + (i === 0 ? 0 : -1) + '">' + esc(g.m.name) + '</button>';
     });
-    html += '</div><span class="toolbar-note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14v-3a8 8 0 0 1 16 0v3"/><path d="M4 13H3v7h4v-7H4zm16 0h1v7h-4v-7h3z"/></svg>Headphones recommended · same caption, different training reward · 10-second clips</span></div>';
+    html += '</div><span class="toolbar-note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14v-3a8 8 0 0 1 16 0v3"/><path d="M4 13H3v7h4v-7H4zm16 0h1v7h-4v-7h3z"/></svg>Headphones recommended · same caption, Base vs. DuetJudge-optimized · 10-second clips</span></div>';
 
     models.forEach(function (g, mi) {
       html += '<div class="model-panel" id="model-' + g.m.id + '" role="tabpanel" aria-labelledby="tab-model-' + g.m.id + '"' + (mi ? ' hidden' : '') + '>';
@@ -394,7 +388,7 @@
       });
       html += '</div>';
     });
-    html += '<div class="board-footnote"><span class="comparison-key"><i class="base-key" aria-hidden="true"></i>Base <span aria-hidden="true">↔</span><i class="ours-key" aria-hidden="true"></i>DuetJudge</span><span class="player-help">Click a row to play · drag the waveform to seek · one shared volume for fair comparison</span>';
+    html += '<div class="board-footnote"><span class="comparison-key"><i class="base-key" aria-hidden="true"></i>Base <span aria-hidden="true">↔</span><i class="ours-key" aria-hidden="true"></i>DuetJudge-optimized</span><span class="player-help">Click a row to play · drag the waveform to seek · one shared volume for fair comparison</span>';
     html += '<div class="volume-control"><button type="button" class="volume-button" aria-label="Mute audio" title="Mute audio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><g class="sound-waves"><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></g><g class="mute-cross"><path d="m16 9 5 6M21 9l-5 6"/></g></svg></button><input class="volume-slider" type="range" min="0" max="1" step="0.01" value="1" aria-label="Volume"></div></div>';
     rootEl.innerHTML = html;
     return true;
@@ -520,11 +514,14 @@
     var pager = $$('[data-jg-go]', host), modelTag = $('[data-jg-model]', host);
     var cur = 0, armed = !hasIO;
 
-    function decided() { return pairs.filter(function (p) { return p.pick; }); }
-    function agreed() { return pairs.filter(function (p) { return p.pick && p.pick === p.oursSlot; }).length; }
     function updateTally(p) {
-      var d = decided().length;
-      tally.textContent = 'Pair ' + (cur + 1) + ' of ' + pairs.length + ' · ' + p.model + (d ? ' · you agreed with DuetJudge on ' + agreed() + ' of ' + d : '');
+      var tuned = 0, base = 0, tie = 0;
+      pairs.forEach(function (q) {
+        if (!q.pick) return;
+        if (q.pick === 'Tie') tie++; else if (q.pick === q.oursSlot) tuned++; else base++;
+      });
+      var d = tuned + base + tie;
+      tally.textContent = 'Pair ' + (cur + 1) + ' of ' + pairs.length + ' · ' + p.model + (d ? ' · DuetJudge-optimized clip preferred: ' + tuned + ' of ' + d + (tie ? ' (Tie ' + tie + ')' : '') : '');
     }
 
     function rebuildRow(k, source, label) {
@@ -641,10 +638,10 @@
   }
   function renderCharts() {
     hbar('agreebar', [
-      { label: 'DuetJudge (ours)', v: 71.0, t: '71.0', ours: true }, { label: 'MuQ-MuLan', v: 54.0, t: '54.0' }, { label: 'TuneJury', v: 53.0, t: '53.0' },
+      { label: 'DuetJudge (ours)', v: 71.0, t: '71.0', ours: true }, { label: 'DuetJudge-BTRM', v: 63.0, t: '63.0' }, { label: 'MuQ-MuLan', v: 54.0, t: '54.0' }, { label: 'TuneJury', v: 53.0, t: '53.0' },
       { label: 'Audiobox-PQ', v: 46.0, t: '46.0' }, { label: 'Audiobox-CE', v: 42.0, t: '42.0' }, { label: 'CMI-RM Musicality', v: 42.0, t: '42.0' }, { label: 'CMI-RM Alignment', v: 41.0, t: '41.0' }],
-      { w: 930, h: 500, ml: 250, mr: 60, max: 100, ticks: [0, 25, 50, 75, 100], bh: 40, ref: { v: 54.0, label: 'best pointwise: 54.0' },
-        label: 'Overall agreement with human labels, percent: DuetJudge 71.0, MuQ-MuLan 54.0, TuneJury 53.0, Audiobox-PQ 46.0, Audiobox-CE 42.0, CMI-RM Musicality 42.0, CMI-RM Alignment 41.0' });
+      { w: 930, h: 560, ml: 250, mr: 60, max: 100, ticks: [0, 25, 50, 75, 100], bh: 40, ref: { v: 54.0, label: 'best existing: 54.0' },
+        label: 'Overall agreement with human labels, percent: DuetJudge 71.0, DuetJudge-BTRM 63.0, MuQ-MuLan 54.0, TuneJury 53.0, Audiobox-PQ 46.0, Audiobox-CE 42.0, CMI-RM Musicality 42.0, CMI-RM Alignment 41.0' });
     scatter('scatter', [
       { label: 'Audiobox-CE', x: 82.5, y: 18.8, dx: -16, dy: 8, anchor: 'end', d: 0.3 },
       { label: 'Audiobox-PQ', x: 95.0, y: 12.5, dx: -16, dy: 8, anchor: 'end', d: 0.42 },
@@ -652,13 +649,15 @@
       { label: 'CMI-RM Alignment', x: 65.0, y: 28.7, dx: -22, dy: -22, anchor: 'end', lead: true, d: 0.82 },
       { label: 'MuQ-MuLan', x: 42.5, y: 46.3, dx: -16, dy: 8, anchor: 'end', d: 1.1 },
       { label: 'TuneJury', x: 47.5, y: 52.5, dx: -16, dy: 8, anchor: 'end', d: 1.22 },
-      { label: 'DuetJudge', x: 86.3, y: 66.3, dx: -22, dy: 10, anchor: 'end', ours: true, d: 1.7 }],
-      { w: 960, h: 560, mr: 190, label: 'Conflict accuracy versus quality accuracy, percent: DuetJudge 86.3 quality and 66.3 conflict; Audiobox-CE 82.5 and 18.8; Audiobox-PQ 95.0 and 12.5; CMI-RM Musicality 68.8 and 26.3; CMI-RM Alignment 65.0 and 28.7; MuQ-MuLan 42.5 and 46.3; TuneJury 47.5 and 52.5',
+      { label: 'DuetJudge-BTRM', x: 77.5, y: 60.0, dx: 18, dy: 30, d: 1.45 },
+      { label: 'DuetJudge', x: 86.3, y: 66.3, dx: -22, dy: -14, anchor: 'end', ours: true, d: 1.7 }],
+      { w: 960, h: 560, mr: 190, label: 'Conflict accuracy versus quality accuracy, percent: DuetJudge 86.3 quality and 66.3 conflict; DuetJudge-BTRM 77.5 and 60.0; Audiobox-CE 82.5 and 18.8; Audiobox-PQ 95.0 and 12.5; CMI-RM Musicality 68.8 and 26.3; CMI-RM Alignment 65.0 and 28.7; MuQ-MuLan 42.5 and 46.3; TuneJury 47.5 and 52.5',
         ann: [{ x: 52, y: 97, t: 'alignment priority AND detects defects', d: 2.1 }, { x: 99, y: 45, t: 'hears defects, alignment-blind', anchor: 'end', d: 0.8 }, { x: 2, y: 62, t: 'near chance on quality', d: 1.5 }] });
-    hbar('gbMus', [{ label: 'Base', v: 0.651, t: '0.651' }, { label: 'DPO', v: 0.987, t: '0.987' }, { label: 'GSPO + BTRM', v: 0.998, t: '0.998' }, { label: 'GSPO + pairwise', v: 1.303, t: '1.303', ours: true }],
-      { w: 600, h: 230, ml: 210, mr: 80, max: 1.5, ticks: [], bh: 32, mt: 6, mb: 6, dstep: 0.12, label: 'CMI-RM Musicality: Base 0.651, DPO 0.987, GSPO with BTRM 0.998, GSPO with pairwise DuetJudge 1.303' });
-    hbar('gbAli', [{ label: 'Base', v: 1.006, t: '1.006' }, { label: 'DPO', v: 1.325, t: '1.325' }, { label: 'GSPO + BTRM', v: 1.229, t: '1.229' }, { label: 'GSPO + pairwise', v: 1.435, t: '1.435', ours: true }],
-      { w: 600, h: 230, ml: 210, mr: 80, max: 1.5, ticks: [], bh: 32, mt: 6, mb: 6, d0: 0.4, dstep: 0.12, label: 'CMI-RM Alignment: Base 1.006, DPO 1.325, GSPO with BTRM 1.229, GSPO with pairwise DuetJudge 1.435' });
+    // DPO, GSPO + BTRM and GSPO + pairwise share the same non-tie judgment pairs; the last row adds tie-labeled pairs to judge training.
+    hbar('gbMus', [{ label: 'Base', v: 0.651, t: '0.651' }, { label: 'DPO', v: 0.987, t: '0.987' }, { label: 'GSPO + BTRM', v: 0.998, t: '0.998' }, { label: 'GSPO + pairwise', v: 1.133, t: '1.133' }, { label: 'GSPO + pairwise + ties', v: 1.303, t: '1.303', ours: true }],
+      { w: 690, h: 285, ml: 300, mr: 80, max: 1.5, ticks: [], bh: 32, mt: 6, mb: 6, dstep: 0.12, label: 'CMI-RM Musicality: Base 0.651, DPO 0.987, GSPO with BTRM 0.998, GSPO with pairwise DuetJudge trained on non-tie pairs 1.133, GSPO with pairwise DuetJudge trained with ties 1.303' });
+    hbar('gbAli', [{ label: 'Base', v: 1.006, t: '1.006' }, { label: 'DPO', v: 1.325, t: '1.325' }, { label: 'GSPO + BTRM', v: 1.229, t: '1.229' }, { label: 'GSPO + pairwise', v: 1.315, t: '1.315' }, { label: 'GSPO + pairwise + ties', v: 1.435, t: '1.435', ours: true }],
+      { w: 690, h: 285, ml: 300, mr: 80, max: 1.5, ticks: [], bh: 32, mt: 6, mb: 6, d0: 0.4, dstep: 0.12, label: 'CMI-RM Alignment: Base 1.006, DPO 1.325, GSPO with BTRM 1.229, GSPO with pairwise DuetJudge trained on non-tie pairs 1.315, GSPO with pairwise DuetJudge trained with ties 1.435' });
   }
 
   /* ---------- Diagrams: stroke lengths for the draw animations, Replay buttons ---------- */
@@ -677,7 +676,7 @@
     });
   }
 
-  /* ---------- Result tabs (Audex-2B / Audex-30B-A3B / ETTA) ---------- */
+  /* ---------- Result tabs (Audex-2B / Audex-30B-A3B / OOD generator) ---------- */
   function initResultTabs() {
     $$('.rtabs').forEach(function (box) {
       var tabs = $$('[role="tab"]', box);

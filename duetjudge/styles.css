@@ -544,6 +544,8 @@ html[data-theme="dark"] .band-ink { background: #080808; }
 .data-table .row-sub th { font-style: italic; font-weight: 600; color: var(--text-2); font-size: 13.5px; padding-top: 12px; }
 .data-table .row-total th, .data-table .row-total td { font-weight: 700; border-top: 1px solid var(--line-2); }
 .data-table .row-total td.num { color: var(--text); }
+.data-table td.col-ours { background: var(--row-ours); background-clip: padding-box; }
+.data-table td.num .sep { margin: 0 0.4em; color: var(--text-3); }
 .mark-target { color: var(--text-3); font-weight: 400; margin-left: 1px; }
 .down { color: var(--down); }
 .mark-down { color: var(--down); font-weight: 400; margin-left: 1px; }
@@ -1046,8 +1048,14 @@ svg .fragment.grow-y, svg .ent-grow.y { transform-origin: top center; }
 }
 
 /* ---------- Judge card ---------- */
+/* Two equal-height panels: both stretch to the taller one and centre their body in the space left under the header. */
 .judge-split { align-items: stretch; }
-.jcard { display: grid; grid-template-columns: 1fr; gap: 14px; padding: clamp(16px, 2vw, 24px); border: 1px solid var(--line-2); border-radius: var(--radius-lg); background: var(--surface); box-shadow: var(--shadow-card); }
+.judge-split > .diagram { margin: 0; display: flex; flex-direction: column; }
+.judge-split > .diagram > .diagram-scroll { flex: 1; display: flex; align-items: center; }
+.jcard { display: flex; flex-direction: column; min-width: 0; padding: clamp(16px, 2vw, 26px); border: 1px solid var(--line-2); border-radius: var(--radius-lg); background: var(--surface); box-shadow: var(--shadow-card); }
+.jcard-flow { flex: 1; display: flex; flex-direction: column; justify-content: center; }
+.jcard-arrow { position: relative; align-self: center; flex: none; width: 2px; height: 26px; margin: 4px 0 9px; background: var(--text-3); opacity: 0.7; }
+.jcard-arrow::after { content: ""; position: absolute; left: 50%; bottom: -6px; transform: translateX(-50%); border: 5px solid transparent; border-bottom: 0; border-top: 7px solid var(--text-3); }
 .jcard-label { display: block; font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-3); margin-bottom: 8px; }
 .jcard-in { padding: 14px 16px; border: 1px dashed var(--line-2); border-radius: var(--radius); }
 .cap-chip { display: inline-block; padding: 5px 12px; border-radius: 10px; background: #eaf2fb; border: 1px solid #bcd4ef; color: #1f4e8c; font-size: 0.92rem; font-weight: 500; }
@@ -1058,13 +1066,12 @@ html[data-theme="dark"] .cap-chip { background: rgba(42, 120, 214, 0.18); border
 .jcard-model { padding: 16px 18px; border: 1px solid var(--green-line); border-radius: var(--radius); background: linear-gradient(180deg, var(--green-soft), transparent 80%); }
 .jcard-title { font-size: 1.2rem; font-weight: 800; letter-spacing: -0.02em; color: var(--accent); margin-bottom: 12px; }
 .jcard-title small { display: block; margin-top: 2px; font-size: 0.8rem; font-weight: 400; color: var(--text-3); letter-spacing: 0; }
-.jcard-crit { display: grid; gap: 8px; }
-.jcard-crit li { display: flex; align-items: center; gap: 12px; padding: 8px 10px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); }
-.jcard-crit li i { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--green); color: #0b0b0b; font-style: normal; font-weight: 700; font-size: 13px; }
-.jcard-crit li:nth-child(2) i { background: var(--green-soft); color: var(--accent); border: 1px solid var(--green-line); }
-.jcard-crit li:nth-child(3) i { background: var(--surface-2); color: var(--text-2); border: 1px solid var(--line-2); }
-.jcard-crit b { display: block; font-size: 0.98rem; }
-.jcard-crit small { display: block; font-size: 0.8rem; color: var(--text-3); }
+.jcard-steps { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 0; list-style: none; padding: 0; margin: 0; }
+.jcard-steps li { display: inline-flex; align-items: center; gap: 7px; font-size: 0.92rem; font-weight: 600; line-height: 1.2; white-space: nowrap; }
+.jcard-steps li + li::before { content: "›"; margin: 0 9px 0 11px; font-weight: 400; font-size: 1.1rem; line-height: 1; color: var(--text-3); }
+.jcard-steps li i { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--green); color: #0b0b0b; font-style: normal; font-weight: 700; font-size: 12px; }
+.jcard-steps li:nth-child(2) i { background: var(--green-soft); color: var(--accent); border: 1px solid var(--green-line); }
+.jcard-steps li:nth-child(3) i { background: var(--surface-2); color: var(--text-2); border: 1px solid var(--line-2); }
 .jcard-out { padding: 14px 16px; border: 1px solid var(--line-2); border-radius: var(--radius); }
 .pbar { display: grid; grid-template-columns: 30px 1fr; align-items: center; gap: 10px; margin: 6px 0; font-family: var(--font-mono); font-size: 12px; color: var(--text-3); }
 .pbar i { position: relative; display: block; height: 14px; border-radius: 3px; background: var(--surface-2); overflow: hidden; }
@@ -1105,11 +1112,13 @@ html[data-theme="dark"] .cand small { color: var(--text-2); }
 .flow-rail.cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 
 /* ---------- Margin matrix ---------- */
-.margin-row { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 22px; margin-top: 18px; align-items: start; }
-.margin-notes { display: grid; gap: 10px; }
-.mnote { padding: 10px 14px; border-left: 3px solid var(--green); background: var(--green-soft); border-radius: 0 10px 10px 0; font-size: 0.93rem; line-height: 1.5; color: var(--text-2); }
-.mnote b { color: var(--text); }
-.mtx-card { padding: 14px 16px; border: 1px solid var(--line-2); border-radius: var(--radius); background: var(--surface-2); }
+/* Notes and matrix share one height: the row stretches both, the three notes split it equally, and each side centres its content. */
+.margin-row { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 22px; margin-top: 18px; align-items: stretch; }
+.margin-notes { display: grid; grid-auto-rows: 1fr; gap: 10px; }
+.mnote { display: flex; flex-direction: column; justify-content: center; padding: 12px 16px; border-left: 3px solid var(--green); background: var(--green-soft); border-radius: 0 10px 10px 0; font-size: 0.93rem; line-height: 1.5; color: var(--text-2); }
+.mnote b { display: block; margin-bottom: 2px; font-size: 0.98rem; line-height: 1.35; color: var(--text); }
+.mnote span { display: block; }
+.mtx-card { display: flex; flex-direction: column; justify-content: center; padding: 14px 16px; border: 1px solid var(--line-2); border-radius: var(--radius); background: var(--surface-2); }
 .mtx-title { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-3); margin-bottom: 8px; }
 .mtx-title small { display: block; letter-spacing: 0; text-transform: none; font-size: 11px; margin-top: 2px; }
 .mtx { width: 100%; border-collapse: collapse; font-size: 13.5px; text-align: center; font-variant-numeric: tabular-nums; }
