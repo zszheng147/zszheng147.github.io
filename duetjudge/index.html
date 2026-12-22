@@ -9,7 +9,7 @@
   <meta property="og:type" content="website">
   <meta property="og:title" content="DuetJudge — Reinforcement Learning for Music Generation with Pairwise Reward Modeling">
   <meta property="og:description" content="DuetJudge is a caption-conditioned pairwise reward model for text-to-music generation. It compares two clips and predicts A, B, or Tie under an alignment-first, quality-second criterion, reaching 71% agreement with human preferences; its pairwise probabilities give RL rewards that improve Audex-2B, Audex-30B-A3B, and an unseen diffusion-based generator on every automatic metric and both human ratings.">
-  <!-- Page URL as given in the paper abstract. TODO before release: fill ARXIV_ID in main.js and the eprint field of the BibTeX block. -->
+  <!-- arXiv:2612.32933. The arXiv/PDF links derive from ARXIV_ID in main.js; the static hrefs below keep them working without JS. -->
   <meta property="og:image" content="https://zhishengzheng.com/duetjudge/assets/figures/model.png">
   <meta property="og:url" content="https://zhishengzheng.com/duetjudge/">
   <link rel="canonical" href="https://zhishengzheng.com/duetjudge/">
@@ -103,10 +103,13 @@
           </p>
 
           <div class="hero-links">
-            <a class="pill is-pending" data-link="arxiv" aria-disabled="true" title="Coming soon">
+            <a class="pill" href="https://arxiv.org/abs/2612.32933" target="_blank" rel="noopener" data-link="arxiv">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg>
               arXiv
-              <span class="tag">soon</span>
+            </a>
+            <a class="pill" href="https://arxiv.org/pdf/2612.32933" target="_blank" rel="noopener" data-link="pdf">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h6"/></svg>
+              PDF
             </a>
             <a class="pill pill-primary" href="#listen" data-link="listen">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14v-3a8 8 0 0 1 16 0v3"/><path d="M4 13H3v7h4v-7H4zm16 0h1v7h-4v-7h3z"/></svg>
@@ -255,7 +258,7 @@
         <details class="disclosure abstract-toggle reveal">
           <summary><span class="disclosure-title">Paper abstract</span><span class="disclosure-hint">Full text</span></summary>
           <div class="disclosure-body">
-            <p>Improving text-to-music models through reinforcement learning (RL) requires a reward model that can clearly quantify the quality of a text–music pair. In this domain, this usually includes (i) how high-quality the outputs sound, and (ii) how well they align with the provided text. We introduce DuetJudge, a caption-conditioned pairwise reward model that learns to directly compare two instrumental pieces conditioned on the same caption, without assigning independent scalar scores to each. DuetJudge is functionally a ternary classifier that predicts A, B, or Tie. Particularly, DuetJudge prioritizes text–music alignment, and then considers perceptual quality of the music. DuetJudge achieves 71% agreement with human preferences on our internal test set, outperforming all existing score-based baselines. To use DuetJudge as a reward model in text-to-music RL, we (i) design a reward score based on aggregated pairwise preference probabilities, and (ii) introduce classifier-free guidance (CFG)-aware policy optimization for text-to-music models trained with CFG. We test DuetJudge using multiple in-distribution and out-of-distribution text-to-music models, and find systematic improvements in both automatic metrics and human ratings. Ablation studies further favor direct pairwise rewards over a Bradley–Terry scalar baseline under the same training settings. These results confirm the effectiveness of our proposed DuetJudge, our data curation and augmentation methods, our reward model training recipes, and our text-to-music RL training recipes.</p>
+            <p>Reinforcement learning for text-to-music generation requires rewards that reflect both alignment with the input text and perceptual quality. We introduce DuetJudge, an on-policy reward model that learns to directly compare two instrumental pieces conditioned on the same caption, without assigning independent scalar scores to each. Given a caption and two music clips, DuetJudge predicts A, B, or Tie. It prioritizes caption alignment and uses perceptual quality to distinguish similarly aligned candidates. DuetJudge achieves 71% agreement with human preferences on our test set, outperforming all evaluated score-based baselines. To use DuetJudge as a reward model in text-to-music RL, we (i) design a reward score based on aggregated pairwise preference probabilities, and (ii) introduce classifier-free guidance (CFG)-aware policy optimization for text-to-music models trained with CFG. We test DuetJudge using multiple in-distribution and out-of-distribution text-to-music models, and find systematic improvements in both automatic metrics and human ratings. Ablation studies further favor direct pairwise rewards over a Bradley–Terry scalar baseline under the same training settings. These results confirm the effectiveness of our proposed DuetJudge, our data curation and augmentation methods, our reward model training recipes and our text-to-music RL training recipes.</p>
           </div>
         </details>
       </div>
@@ -1018,9 +1021,10 @@
   author        = {Zheng, Zhisheng and Kong, Zhifeng and Lee, Sang-gil and Ma, Mingbo and Kim, Jaehyeon and
                    Goel, Arushi and Harwath, David and Shoeybi, Mohammad and Catanzaro, Bryan and Ping, Wei},
   year          = {2026},
-  eprint        = {XXXX.XXXXX},
+  eprint        = {2612.32933},
   archivePrefix = {arXiv},
-  note          = {arXiv identifier to be added}
+  primaryClass  = {cs.SD},
+  url           = {https://arxiv.org/abs/2612.32933}
 }</code></pre>
         </div>
 
@@ -1037,7 +1041,7 @@
           <span class="brand-name">Duet<span class="nv">Judge</span></span>
         </a>
         <nav aria-label="Footer">
-          <a class="is-pending" data-link="arxiv" aria-disabled="true" hidden>arXiv</a>
+          <a href="https://arxiv.org/abs/2612.32933" target="_blank" rel="noopener" data-link="arxiv">arXiv</a>
           <a href="https://research.nvidia.com/" target="_blank" rel="noopener">NVIDIA Research</a>
           <a href="https://www.cs.utexas.edu/" target="_blank" rel="noopener">UT Austin CS</a>
         </nav>

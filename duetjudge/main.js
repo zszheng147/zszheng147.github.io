@@ -3,10 +3,10 @@
   'use strict';
 
   /* ---------- Release links ----------
-     Fill ARXIV_ID (e.g. '2611.01234') once the preprint is posted: the arXiv and PDF pills derive from it.
-     Other release edits: the BibTeX block in index.html (eprint field) and the og:image/og:url URLs in <head>.
+     ARXIV_ID is the posted preprint (arXiv:2612.32933): the arXiv and PDF pills derive from it.
+     If it changes, also update the static hrefs and the BibTeX block (eprint, url) in index.html.
      Empty entries stay as "soon" pills (hero) and are hidden in the footer. Hash links stay in-page. */
-  var ARXIV_ID = '';
+  var ARXIV_ID = '2612.32933';
   var PAGE_LINKS = {
     arxiv: ARXIV_ID ? 'https://arxiv.org/abs/' + ARXIV_ID : '',
     pdf: ARXIV_ID ? 'https://arxiv.org/pdf/' + ARXIV_ID : '',
