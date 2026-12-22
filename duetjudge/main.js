@@ -3,14 +3,13 @@
   'use strict';
 
   /* ---------- Release links ----------
-     ARXIV_ID is the posted preprint (arXiv:2612.32933): the arXiv and PDF pills derive from it.
+     ARXIV_ID is the posted preprint (arXiv:2612.32933): the arXiv links derive from it.
      If it changes, also update the static hrefs and the BibTeX block (journal field) in index.html,
      and bump the ?v= query on the script/style tags so browsers drop their cached copies.
      Empty entries stay as "soon" pills (hero) and are hidden in the footer. Hash links stay in-page. */
   var ARXIV_ID = '2612.32933';
   var PAGE_LINKS = {
     arxiv: ARXIV_ID ? 'https://arxiv.org/abs/' + ARXIV_ID : '',
-    pdf: ARXIV_ID ? 'https://arxiv.org/pdf/' + ARXIV_ID : '',
     code: '',
     listen: '#listen',
     bibtex: '#bibtex'
