@@ -4,7 +4,8 @@
 
   /* ---------- Release links ----------
      ARXIV_ID is the posted preprint (arXiv:2612.32933): the arXiv and PDF pills derive from it.
-     If it changes, also update the static hrefs and the BibTeX block (eprint, url) in index.html.
+     If it changes, also update the static hrefs and the BibTeX block (journal field) in index.html,
+     and bump the ?v= query on the script/style tags so browsers drop their cached copies.
      Empty entries stay as "soon" pills (hero) and are hidden in the footer. Hash links stay in-page. */
   var ARXIV_ID = '2612.32933';
   var PAGE_LINKS = {
@@ -103,7 +104,8 @@
   /* ---------- Release links: pending markup is shipped in the HTML; a URL enables the link ---------- */
   function initLinks() {
     $$('[data-link]').forEach(function (a) {
-      var url = PAGE_LINKS[a.getAttribute('data-link')];
+      // Never strip a URL already written in the HTML: the static href is the fallback.
+      var url = PAGE_LINKS[a.getAttribute('data-link')] || a.getAttribute('href') || '';
       var tag = a.querySelector('.tag');
       if (url) {
         a.href = url;

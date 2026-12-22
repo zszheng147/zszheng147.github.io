@@ -21,10 +21,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="styles.css">
-  <script defer src="samples.js"></script>
-  <script defer src="waveforms.js"></script>
-  <script defer src="main.js"></script>
+  <!-- ?v= busts browser caches: bump it whenever styles.css or a script changes. -->
+  <link rel="stylesheet" href="styles.css?v=20261222">
+  <script defer src="samples.js?v=20261222"></script>
+  <script defer src="waveforms.js?v=20261222"></script>
+  <script defer src="main.js?v=20261222"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -1016,15 +1017,11 @@
         </header>
         <div class="bibtex" id="bibtex">
           <button type="button" class="copy-btn" data-copy="#bibtex-code"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg><span>Copy BibTeX</span></button><span id="copy-status" class="visually-hidden" role="status" aria-live="polite"></span>
-          <pre tabindex="0" aria-label="BibTeX entry"><code id="bibtex-code">@misc{zheng2026duetjudge,
-  title         = {Reinforcement Learning for Music Generation with Pairwise Reward Modeling},
-  author        = {Zheng, Zhisheng and Kong, Zhifeng and Lee, Sang-gil and Ma, Mingbo and Kim, Jaehyeon and
-                   Goel, Arushi and Harwath, David and Shoeybi, Mohammad and Catanzaro, Bryan and Ping, Wei},
-  year          = {2026},
-  eprint        = {2612.32933},
-  archivePrefix = {arXiv},
-  primaryClass  = {cs.SD},
-  url           = {https://arxiv.org/abs/2612.32933}
+          <pre tabindex="0" aria-label="BibTeX entry"><code id="bibtex-code">@article{zheng2026duetjudge,
+  title={Reinforcement Learning for Music Generation with Pairwise Reward Modeling},
+  author={Zheng, Zhisheng and Kong, Zhifeng and Lee, Sang-gil and Ma, Mingbo and Kim, Jaehyeon and Goel, Arushi and Harwath, David and Shoeybi, Mohammad and Catanzaro, Bryan and Ping, Wei},
+  journal={arXiv preprint arXiv:2612.32933},
+  year={2026}
 }</code></pre>
         </div>
 
