@@ -1,0 +1,1063 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SpeechScript: Text-to-Speech as Program Generation</title>
+<meta name="description" content="SpeechScript treats text-to-speech as program generation. A language model writes a plain-text acoustic program that specifies pronunciation, timing, pitch, and spectral shape, and a renderer executes it to produce speech.">
+<meta name="theme-color" content="#f8f5ee">
+<meta property="og:type" content="website">
+<meta property="og:title" content="SpeechScript: Text-to-Speech as Program Generation">
+<meta property="og:description" content="A language model writes a plain-text acoustic program. A renderer executes it to produce speech.">
+<meta property="og:image" content="https://zhishengzheng.com/speechscript/figs/model-overview.png">
+<meta property="og:url" content="https://zhishengzheng.com/speechscript/">
+<link rel="canonical" href="https://zhishengzheng.com/speechscript/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M5 3h16l6 6v18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z' fill='%23fcf2d2' stroke='%237a5a0c' stroke-width='1.6'/%3E%3Cpath d='M21 3v6h6' fill='%23ecd27c' stroke='%237a5a0c' stroke-width='1.6' stroke-linejoin='round'/%3E%3Cpath d='M8 14h10M8 19h14M8 24h8' stroke='%237a5a0c' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E">
+<script>
+  /* theme before first paint: light by default, dark if the visitor chose it earlier */
+  (function () { try { if (localStorage.getItem('ss-theme') === 'dark') document.documentElement.setAttribute('data-theme', 'dark'); } catch (e) {} document.documentElement.className += ' js'; })();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap">
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #f8f5ee;                /* warm paper */
+    --surface: #ffffff;
+    --surface-2: #f0ece2;
+    --surface-3: #e5e0d3;
+    --ink: #1b1a17;
+    --ink-2: #4a4740;
+    --ink-3: #6b675d;
+    --line: rgba(27,26,23,0.11);
+    --line-2: rgba(27,26,23,0.24);
+    /* the program sheet, colors taken from the paper's figures */
+    --sheet: #fcf2d2;
+    --sheet-2: #efdb9b;
+    --sheet-line: #dcc88f;
+    --sheet-ink: #2b2616;
+    --label: #7a5a0c;             /* block labels: PHONES, PLAN, ... */
+    --accent: #8a5a00;
+    --paper: #ffffff;             /* card behind figures that have a white background */
+    /* one color per kind of field, as in the paper's figures */
+    --green: #1d6b45;  --green-t: #d8ebdc;
+    --blue: #2c6aa8;   --blue-t: #d5e4f3;
+    --purple: #6a4ba8; --purple-t: #e2daf0;
+    --coral: #b84a2e;  --coral-t: #f9d9cd;
+    --on-tc: #ffffff;
+    --sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", "Helvetica Neue", Helvetica, Arial, sans-serif;
+    --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #131210;
+    --surface: #1b1a17;
+    --surface-2: #24221e;
+    --surface-3: #302d27;
+    --ink: #eeebe3;
+    --ink-2: #bcb7ab;
+    --ink-3: #969184;
+    --line: rgba(255,255,255,0.10);
+    --line-2: rgba(255,255,255,0.22);
+    --sheet: #252010;
+    --sheet-2: #4a3d16;
+    --sheet-line: #57491d;
+    --sheet-ink: #f1e7c6;
+    --label: #dcb95a;
+    --accent: #e3b750;
+    --green: #6cc79b;  --green-t: rgba(108,199,155,0.17);
+    --blue: #7fb6ea;   --blue-t: rgba(127,182,234,0.17);
+    --purple: #b3a0ea; --purple-t: rgba(179,160,234,0.19);
+    --coral: #f0906f;  --coral-t: rgba(240,144,111,0.17);
+    --on-tc: #14130f;
+  }
+
+  * { box-sizing: border-box; }
+  @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--sans); font-size: 17px; line-height: 1.6; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+  a { color: inherit; }
+  p { margin: 0 0 14px; }
+  h1, h2, h3, h4 { margin: 0; }
+  [hidden] { display: none !important; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 28px; }
+  .skip { position: absolute; left: 12px; top: -60px; z-index: 100; background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 8px; font-weight: 600; text-decoration: none; }
+  .skip:focus { top: 12px; }
+  code, .mono { font-family: var(--mono); }
+  p code, li code, td code, dd code { font-size: 0.88em; font-weight: 500; background: var(--surface-2); padding: 1px 5px; border-radius: 4px; white-space: nowrap; }
+  sub { font-size: 0.72em; line-height: 0; }
+  .nb { white-space: nowrap; }
+
+  /* ---------- top navigation ---------- */
+  .topnav { position: sticky; top: 0; z-index: 50; background: var(--bg); border-bottom: 1px solid var(--line); }
+  @supports (background: color-mix(in srgb, red 50%, blue)) {
+    .topnav { background: color-mix(in srgb, var(--bg) 86%, transparent); -webkit-backdrop-filter: saturate(160%) blur(12px); backdrop-filter: saturate(160%) blur(12px); }
+  }
+  .topnav .wrap { display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 56px; }
+  .brand { font-family: var(--mono); font-weight: 700; font-size: 16px; letter-spacing: -0.02em; text-decoration: none; white-space: nowrap; }
+  .brand .acc { color: var(--accent); }
+  .topnav nav { display: flex; gap: 2px; }
+  .topnav nav a { color: var(--ink-2); font-size: 14px; font-weight: 600; text-decoration: none; padding: 6px 11px; border-radius: 8px; white-space: nowrap; }
+  .topnav nav a:hover { background: var(--surface-2); color: var(--ink); }
+  .theme { width: 38px; height: 38px; border-radius: 999px; border: 1px solid var(--line-2); background: transparent; color: var(--ink-2); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; flex: none; }
+  .theme:hover { color: var(--ink); background: var(--surface-2); }
+  .theme svg { width: 18px; height: 18px; }
+  .theme .sun { display: none; }
+  :root[data-theme="dark"] .theme .moon { display: none; }
+  :root[data-theme="dark"] .theme .sun { display: block; }
+
+  /* ---------- shared type ---------- */
+  .kick { margin: 0; font-family: var(--mono); font-size: 12.5px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--label); }
+  section.sec { padding: 112px 0 0; scroll-margin-top: 56px; }
+  /* section header: a block label in the gutter, like PHONES / PLAN / TRACT on the sheet */
+  .sec-head { display: grid; grid-template-columns: 150px minmax(0, 1fr); column-gap: 34px; border-top: 1px solid var(--line-2); padding-top: 22px; margin-bottom: 40px; }
+  .sec-tag { font-family: var(--mono); font-size: 12.5px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--label); padding-top: 9px; line-height: 1.5; }
+  .sec-tag i { display: block; font-style: normal; font-weight: 500; color: var(--ink-3); }
+  .h2 { font-size: clamp(30px, 4.3vw, 52px); font-weight: 700; letter-spacing: -0.028em; line-height: 1.06; text-wrap: balance; }
+  .h2 .acc { color: var(--accent); }
+  .lede { max-width: 760px; margin: 20px 0 0; font-size: clamp(17px, 1.5vw, 19.5px); color: var(--ink-2); line-height: 1.55; }
+  .lede b, .prose b { color: var(--ink); font-weight: 600; }
+  .h3 { font-size: 20px; font-weight: 700; letter-spacing: -0.015em; line-height: 1.25; }
+  .prose p { color: var(--ink-2); font-size: 16.5px; }
+  .prose p:last-child { margin-bottom: 0; }
+  .prose .h3 { margin: 26px 0 8px; }
+  .prose .h3:first-child { margin-top: 0; }
+  .small { font-size: 13.5px; color: var(--ink-3); line-height: 1.5; }
+
+  /* ---------- the sheet: a SpeechScript program as an object on the page ---------- */
+  .sheet { position: relative; background: var(--sheet); color: var(--sheet-ink); border: 1px solid var(--sheet-line); border-radius: 10px; }
+  .sheet.fold { border-top-right-radius: 0; }
+  .sheet.fold::after { content: ""; position: absolute; top: -1px; right: -1px; width: 34px; height: 34px; background: linear-gradient(225deg, var(--bg) 50%, var(--sheet-2) 50%); border-left: 1px solid var(--sheet-line); border-bottom: 1px solid var(--sheet-line); border-bottom-left-radius: 7px; }
+  .sheet-top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 15px 52px 12px 22px; border-bottom: 1px solid var(--sheet-line); font-weight: 700; font-size: 16.5px; letter-spacing: -0.01em; }
+  .sheet-top small { font-family: var(--mono); font-size: 12px; font-weight: 500; letter-spacing: 0; opacity: .75; white-space: nowrap; }
+  .sheet-rows { padding: 10px 22px; font-family: var(--mono); font-size: 15px; font-weight: 500; line-height: 1.5; }
+  .srow { display: grid; grid-template-columns: 112px minmax(0, 1fr); column-gap: 12px; align-items: baseline; padding: 6px 0; }
+  .slabel { font-size: 12.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--label); }
+  .sval i { font-family: var(--sans); font-size: 14.5px; opacity: .8; }
+  .sheet-foot { padding: 10px 22px 12px; border-top: 1px solid var(--sheet-line); font-size: 13.5px; opacity: .85; }
+  .caret { display: inline-block; width: 0.5em; height: 1.05em; margin-left: 2px; vertical-align: -0.17em; background: var(--label); animation: blink 1s steps(1) infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+  /* token-by-token reveal in the hero (JS adds .is-typing; without JS the sheet is simply complete) */
+  .is-typing [data-t] { opacity: 0; }
+  .is-typing [data-t].on { opacity: 1; }
+
+  /* ---------- hero ---------- */
+  .hero { padding: 76px 0 8px; }
+  .wordmark { margin: 18px 0 0 -0.045em; font-family: var(--mono); font-weight: 700; font-size: min(12.6vw, 148px); letter-spacing: -0.03em; line-height: 0.98; white-space: nowrap; }
+  .wordmark .acc { color: var(--accent); }
+  .wordmark .caret { width: 0.09em; height: 0.82em; margin-left: 0.06em; vertical-align: -0.06em; background: var(--accent); }
+  .hero-grid { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr); gap: 56px; align-items: start; margin-top: 34px; }
+  .paper-title { margin: 0; font-size: clamp(24px, 3vw, 36px); font-weight: 600; letter-spacing: -0.02em; line-height: 1.16; text-wrap: balance; }
+  .hero-lede { margin: 18px 0 0; max-width: 560px; font-size: clamp(17px, 1.5vw, 19px); color: var(--ink-2); line-height: 1.55; }
+  .authors { margin: 28px 0 0; font-size: 18px; font-weight: 500; display: flex; flex-wrap: wrap; gap: 2px 22px; }
+  .authors a { text-decoration: underline; text-decoration-color: var(--line-2); text-decoration-thickness: 1px; text-underline-offset: 5px; }
+  .authors a:hover { text-decoration-color: var(--accent); color: var(--accent); }
+  .affils { margin: 4px 0 0; font-size: 15.5px; color: var(--ink-2); }
+  .contact { margin: 2px 0 0; font-size: 14px; color: var(--ink-3); }
+  .contact a { text-underline-offset: 3px; }
+  .links { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 28px; }
+  .btn { display: inline-flex; align-items: center; gap: 9px; height: 44px; padding: 0 19px; border-radius: 999px; border: 1px solid var(--line-2); background: var(--surface); color: var(--ink); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; text-decoration: none; }
+  .btn:hover { border-color: var(--accent); color: var(--accent); }
+  .btn svg { width: 17px; height: 17px; flex: none; }
+  .btn.primary { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  .btn.primary:hover { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+  .btn.soon { color: var(--ink-3); cursor: default; background: transparent; }
+  .btn.soon:hover { border-color: var(--line-2); color: var(--ink-3); }
+  .btn .tag { font-family: var(--mono); font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); border: 1px solid var(--line-2); border-radius: 999px; padding: 2px 7px; }
+  .hero-sheet figcaption { margin-top: 12px; font-size: 13.5px; color: var(--ink-3); line-height: 1.5; }
+  figure { margin: 0; }
+
+  /* ---------- figure cards (paper figures have white backgrounds) ---------- */
+  figure.paper { background: var(--paper); border: 1px solid var(--line); border-radius: 14px; padding: 20px 22px 16px; }
+  figure.paper img { display: block; width: 100%; height: auto; }
+  figure.paper a.zoom { display: block; cursor: zoom-in; border-radius: 6px; text-decoration: none; }
+  figure.paper figcaption { font-size: 14px; color: #55524b; margin-top: 14px; line-height: 1.5; max-width: 900px; }
+  figure.paper figcaption b { color: #14130f; font-weight: 600; }
+  figure.paper.narrow img { max-width: 960px; margin: 0 auto; }
+
+  /* ---------- idea: write, expand, render ---------- */
+  .steps3 { list-style: none; margin: 36px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+  .steps3 li { background: var(--surface); border: 1px solid var(--line); border-top: 4px solid var(--tc); border-radius: 12px; padding: 20px 22px 20px; }
+  .steps3 .k { font-family: var(--mono); font-size: 12px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--tc); }
+  .steps3 .eq { display: block; margin: 12px 0 12px; font-size: 21px; min-height: 34px; overflow-x: auto; overflow-y: hidden; }
+  .steps3 p { margin: 0; font-size: 15.5px; color: var(--ink-2); line-height: 1.55; }
+  .t-coral { --tc: var(--coral); } .t-gold { --tc: var(--label); } .t-green { --tc: var(--green); } .t-blue { --tc: var(--blue); } .t-purple { --tc: var(--purple); }
+  .facts { margin: 44px 0 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 34px; }
+  .facts div { border-top: 1px solid var(--line-2); padding-top: 14px; }
+  .facts dt, .facts h3 { font-size: 17px; font-weight: 700; letter-spacing: -0.01em; margin: 0 0 6px; }
+  .facts p { font-size: 15.5px; color: var(--ink-2); margin: 0; line-height: 1.55; }
+
+  /* ---------- program: blocks ---------- */
+  .two { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 48px; align-items: start; }
+  .blocks { margin: 0; padding: 6px 22px; }
+  .blocks > div { display: grid; grid-template-columns: 112px minmax(0, 1fr); column-gap: 12px; align-items: baseline; padding: 11px 0; border-top: 1px solid var(--sheet-line); }
+  .blocks > div:first-child { border-top: none; }
+  .blocks dt { font-family: var(--mono); font-size: 12.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--label); }
+  .blocks dd { margin: 0; font-size: 15px; line-height: 1.5; }
+  .blocks dd code { background: transparent; padding: 0; font-weight: 600; }
+
+  /* ---------- program: anatomy of one phone (interactive) ---------- */
+  .anat { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 22px 24px 18px; }
+  .anat-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 20px; margin-bottom: 16px; }
+  .anat-head .hint { font-family: var(--mono); font-size: 12px; color: var(--ink-3); }
+  .hint .touch { display: none; }
+  @media (hover: none) { .hint .mouse { display: none; } .hint .touch { display: inline; } }
+  [data-k="dur"]   { --tc: var(--ink-2);  --tt: var(--surface); }
+  [data-k="pitch"] { --tc: var(--green);  --tt: var(--green-t); }
+  [data-k="voice"] { --tc: var(--blue);   --tt: var(--blue-t); }
+  [data-k="f123"]  { --tc: var(--purple); --tt: var(--purple-t); }
+  [data-k="f45"]   { --tc: var(--coral);  --tt: var(--coral-t); }
+  .xsheet { overflow-x: auto; }
+  .xsheet .sheet-rows { padding: 12px 22px 14px; min-width: max-content; font-size: 14.5px; }
+  .xsheet .srow { grid-template-columns: 96px max-content; padding: 4px 0; align-items: center; }
+  .xline { white-space: nowrap; display: inline-flex; align-items: center; gap: 0.7ch; }
+  .xline .ph { font-weight: 700; }
+  .xline .dots { opacity: .55; }
+  .chip { font: inherit; font-weight: 600; color: inherit; background: var(--tt); border: 1px solid var(--tc); border-radius: 6px; padding: 2px 8px; cursor: pointer; white-space: nowrap; transition: opacity .14s, box-shadow .14s; }
+  .chip .v { border-radius: 3px; padding: 0 1px; }
+  .chip.is-hot { box-shadow: 0 0 0 2px var(--tc); }
+  .is-dim { opacity: .3; }
+  .v.is-val { background: var(--tc); color: var(--on-tc); }
+  .tl-scroll { overflow-x: auto; margin-top: 18px; }
+  .tl { min-width: 940px; }
+  .tl-row { display: grid; grid-template-columns: 160px 72px 62px minmax(0, 1fr); align-items: center; border-top: 1px solid var(--line); transition: opacity .14s, background-color .14s; }
+  .tl-row.is-hot { background: var(--tt); }
+  .tl-head { border-top: none; align-items: end; }
+  .tl-head.is-dim { opacity: 1; }
+  .tl-head.is-hot { background: transparent; }
+  .tl-h { font-size: 14px; font-weight: 700; padding: 0 0 9px; }
+  .tl-name { position: relative; padding: 0 8px 0 16px; line-height: 1.25; }
+  .tl-name::before { content: ""; position: absolute; left: 0; top: 2px; bottom: 2px; width: 4px; border-radius: 2px; background: var(--tc); }
+  .tl-name b { display: block; font-size: 16px; font-weight: 700; color: var(--tc); }
+  .tl-name small { font-size: 13px; color: var(--ink-3); }
+  .tl-meta { display: none; }
+  .tl-step { font-size: 14.5px; color: var(--ink-2); }
+  .tl-count { font-size: 14.5px; font-weight: 700; }
+  .tl-h.c, .tl-count { text-align: center; padding-right: 14px; }
+  .lane { position: relative; height: 74px; margin: 0 28px; }
+  .lane::before { content: ""; position: absolute; inset: 0; border-right: 1px dashed var(--line-2); background: repeating-linear-gradient(180deg, var(--line-2) 0 3px, transparent 3px 6px) 0 0 / 1px 100% repeat-y; background-image: linear-gradient(90deg, var(--line-2) 1px, transparent 1px); background-size: calc(100% * 20 / 110) 100%; background-repeat: repeat-x; opacity: .7; }
+  .lane svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .lane polyline { fill: none; stroke: var(--tc); stroke-width: 2; vector-effect: non-scaling-stroke; stroke-linejoin: round; stroke-linecap: round; }
+  .lane polyline.flat { stroke-width: 1.4; stroke-dasharray: 2 3; opacity: .75; }
+  .pt { position: absolute; left: calc(var(--t) / 110 * 100%); top: var(--y); width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; border-radius: 50%; background: var(--tc); transition: transform .14s, box-shadow .14s; }
+  .pt.is-val { transform: scale(1.35); box-shadow: 0 0 0 4px var(--tt), 0 0 0 5px var(--tc); }
+  .pv { position: absolute; left: calc(var(--t) / 110 * 100%); top: 45px; transform: translateX(-50%); font-family: var(--mono); font-size: 12.5px; line-height: 1.3; white-space: nowrap; color: var(--ink); padding: 1px 3px; border-radius: 3px; }
+  .pv.is-val { background: var(--tc); color: var(--on-tc); font-weight: 600; }
+  .lane.axis { height: 60px; }
+  .lane.axis::before { display: none; }
+  .lane.axis .line { position: absolute; left: 0; right: 0; bottom: 0; height: 9px; border-bottom: 1.5px solid var(--ink-3); background: linear-gradient(90deg, var(--ink-3) 1px, transparent 1px) 0 100% / calc(100% * 10 / 110) 6px repeat-x; border-right: 1px solid var(--ink-3); }
+  .lane.axis .tick { position: absolute; left: calc(var(--t) / 110 * 100%); bottom: 13px; transform: translateX(-50%); font-size: 13px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+  .lane.axis .cap { position: absolute; right: -28px; top: 0; font-size: 13px; line-height: 1.3; color: var(--ink-3); white-space: nowrap; }
+  .lane.axis .durbar { position: absolute; left: 0; right: 0; bottom: -3px; height: 5px; border-radius: 3px; background: var(--ink); opacity: 0; transition: opacity .14s; }
+  .tl-head.is-hot .durbar { opacity: .85; }
+  .tl-head.is-hot .tick:last-of-type { font-weight: 700; color: var(--ink); }
+  .anat figcaption, .cap-text { margin-top: 14px; font-size: 14px; color: var(--ink-3); line-height: 1.5; max-width: 900px; }
+  .anat noscript img { display: block; width: 100%; height: auto; border-radius: 8px; background: #fff; }
+
+  /* ---------- tables ---------- */
+  .tbl { width: 100%; border-collapse: collapse; font-size: 15px; }
+  .tbl caption { caption-side: bottom; text-align: left; padding-top: 12px; font-size: 13.5px; color: var(--ink-3); line-height: 1.5; }
+  .tbl th { text-align: left; font-size: 12.5px; font-family: var(--mono); font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); padding: 0 12px 9px 0; border-bottom: 1.5px solid var(--ink); white-space: nowrap; }
+  .tbl td { padding: 9px 12px 9px 0; border-bottom: 1px solid var(--line); vertical-align: top; line-height: 1.45; color: var(--ink-2); }
+  .tbl td:last-child, .tbl th:last-child { padding-right: 0; }
+  .tbl .num { text-align: right; font-variant-numeric: tabular-nums; font-family: var(--mono); font-size: 14px; color: var(--ink); }
+  .tbl tr.grp td { border-bottom: 1px solid var(--line-2); }
+  .tbl td code { background: transparent; padding: 0; color: var(--label); font-weight: 700; font-size: 14px; }
+  .tbl .rate { white-space: nowrap; font-weight: 700; color: var(--ink); }
+  .stride { display: block; width: 96px; height: 9px; margin-top: 7px; color: var(--label); background: repeating-linear-gradient(90deg, currentColor 0 2px, transparent 2px var(--s)); }
+  .tbl tr.sec-row td { padding-top: 20px; border-bottom: 1px solid var(--line-2); font-family: var(--mono); font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--label); }
+  .tbl-scroll { overflow-x: auto; }
+  .tbl.ctrl { min-width: 760px; font-size: 14.5px; }
+  .tbl.ctrl td:nth-child(1) { white-space: nowrap; width: 78px; }
+  .tbl.ctrl td:nth-child(2) { color: var(--ink); font-weight: 500; width: 190px; }
+  .tbl.ctrl td:nth-child(3), .tbl.ctrl td:nth-child(4) { white-space: nowrap; font-family: var(--mono); font-size: 13px; }
+  details.more { margin-top: 36px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+  details.more summary { cursor: pointer; list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px 24px; font-weight: 700; font-size: 17px; letter-spacing: -0.01em; border-radius: 14px; }
+  details.more summary::-webkit-details-marker { display: none; }
+  details.more summary small { display: block; font-weight: 400; font-size: 14.5px; color: var(--ink-3); letter-spacing: 0; margin-top: 2px; }
+  details.more summary .chev { flex: none; width: 34px; height: 34px; border-radius: 999px; border: 1px solid var(--line-2); display: inline-flex; align-items: center; justify-content: center; color: var(--ink-2); transition: transform .18s; }
+  details.more[open] summary .chev { transform: rotate(45deg); }
+  details.more summary:hover .chev { color: var(--accent); border-color: var(--accent); }
+  details.more .inner { padding: 4px 24px 22px; }
+  details.more .note { margin: 16px 0 0; font-size: 13.5px; color: var(--ink-3); max-width: 860px; }
+
+  /* ---------- renderer / extraction ---------- */
+  .duo { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  .panel-top { padding: 14px 22px 13px; background: var(--tt); border-bottom: 1px solid var(--line); }
+  .panel-top .k { display: block; font-family: var(--mono); font-size: 11.5px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--tc); margin-bottom: 2px; }
+  .panel ul { margin: 0; padding: 16px 22px 20px 40px; color: var(--ink-2); font-size: 15.5px; line-height: 1.55; }
+  .panel li { margin: 0 0 9px; padding-left: 2px; }
+  .panel li:last-child { margin-bottom: 0; }
+  .panel li::marker { color: var(--tc); }
+  .p-green { --tc: var(--green); --tt: var(--green-t); }
+  .p-coral { --tc: var(--coral); --tt: var(--coral-t); }
+  .stages { list-style: none; counter-reset: st; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 34px; }
+  .stages li { counter-increment: st; border-top: 1px solid var(--line-2); padding-top: 16px; }
+  .stages li::before { content: counter(st); display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 999px; border: 1.5px solid var(--ink); font-family: var(--mono); font-size: 13.5px; font-weight: 700; margin-bottom: 12px; }
+  .stages .h3 small { display: block; font-family: var(--mono); font-size: 11.5px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3); margin-top: 4px; }
+  .stages p { margin: 10px 0 0; font-size: 15.5px; color: var(--ink-2); line-height: 1.55; }
+  .sub-head { max-width: 760px; }
+  .sub-head p { margin: 10px 0 0; color: var(--ink-2); font-size: 16.5px; }
+
+  /* ---------- generation ---------- */
+  .order { display: flex; align-items: stretch; gap: 6px; font-family: var(--mono); }
+  .order .part { display: flex; flex-direction: column; min-width: 0; }
+  .order .part.u { flex: 3.3; } .order .part.s { flex: 1.5; } .order .part.r { flex: 1.9; }
+  .order .segs { flex: 1; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; }
+  .order .seg { background: var(--tt, var(--sheet)); border: 1px solid var(--tc, var(--sheet-line)); border-radius: 8px; padding: 12px 14px; font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--tc, var(--label)); }
+  .order .seg small { display: block; margin-top: 4px; font-family: var(--sans); font-size: 13.5px; font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--ink-2); line-height: 1.4; }
+  .order .arr { flex: none; width: 20px; display: flex; align-items: center; justify-content: center; padding-bottom: 34px; color: var(--ink-3); font-size: 16px; }
+  .order .br { position: relative; margin-top: 8px; border-top: 1.5px solid var(--ink-3); padding-top: 6px; font-size: 12.5px; color: var(--ink-2); text-align: center; }
+  .order .br::before, .order .br::after { content: ""; position: absolute; top: -1.5px; width: 1.5px; height: 6px; background: var(--ink-3); transform: translateY(-100%); }
+  .order .br::before { left: 0; } .order .br::after { right: 0; }
+  .order .br b { font-weight: 700; color: var(--ink); }
+  .o-plan { --tc: var(--green); --tt: var(--green-t); } .o-src { --tc: var(--blue); --tt: var(--blue-t); } .o-tract { --tc: var(--purple); --tt: var(--purple-t); }
+  .cards3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 22px 22px 20px; display: flex; flex-direction: column; }
+  .card .k { font-family: var(--mono); font-size: 11.5px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--label); }
+  .card .h3 { margin: 10px 0 8px; }
+  .card p { font-size: 15.5px; color: var(--ink-2); line-height: 1.55; margin: 0 0 14px; }
+  .card .ex { margin-top: auto; background: var(--sheet); color: var(--sheet-ink); border: 1px solid var(--sheet-line); border-radius: 8px; padding: 12px 14px 12px; font-size: 13.5px; line-height: 1.5; }
+  .card .ex .lbl { display: block; font-family: var(--mono); font-size: 10.5px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--label); margin-bottom: 7px; }
+  .card .ex code { font-size: 14px; font-weight: 600; }
+  .card .ex .line { display: block; font-family: var(--mono); font-size: 14.5px; font-weight: 600; margin-bottom: 8px; white-space: nowrap; }
+  .card .ex .line .d { background: var(--surface); border: 1px solid var(--line-2); border-radius: 4px; padding: 0 5px; }
+  .card .ex .line .p { background: var(--green-t); border: 1px solid var(--green); border-radius: 4px; padding: 0 5px; }
+  /* digitwise median: the unit interval split by digit probability */
+  .qbar { position: relative; display: flex; height: 34px; margin: 20px 0 22px; border: 1px solid var(--sheet-ink); border-radius: 5px; font-family: var(--mono); font-size: 13px; font-weight: 600; }
+  .qbar span { display: flex; align-items: center; justify-content: center; border-left: 1px solid var(--sheet-ink); }
+  .qbar span:first-child { border-left: none; }
+  .qbar span.pick { background: var(--label); color: var(--sheet); }
+  .qbar i { font-style: normal; }
+  .qbar .u { position: absolute; left: 50%; top: -17px; bottom: -17px; width: 0; border-left: 1.5px dashed var(--sheet-ink); }
+  .qbar .u::before { content: "u = 0.5"; position: absolute; top: -3px; left: 6px; font-size: 11.5px; font-weight: 500; white-space: nowrap; }
+  .qbar .e { position: absolute; bottom: -19px; font-size: 11px; font-weight: 500; transform: translateX(-50%); opacity: .8; }
+  .sw { display: grid; grid-template-columns: auto 1fr 1fr; gap: 5px 10px; align-items: center; font-family: var(--mono); font-size: 13px; margin-bottom: 10px; }
+  .sw .h { font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; opacity: .75; }
+  .sw .c { text-align: center; border: 1px solid var(--sheet-line); border-radius: 5px; padding: 3px 4px; font-weight: 600; }
+  .sw .c.on { background: var(--blue-t); border-color: var(--blue); color: var(--sheet-ink); }
+
+  /* ---------- results placeholders ---------- */
+  .slots { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .slot { border: 1.5px dashed var(--line-2); border-radius: 14px; padding: 30px 28px 30px; min-height: 210px; display: flex; flex-direction: column; scroll-margin-top: 80px; }
+  .slot .k { font-family: var(--mono); font-size: 11.5px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--label); }
+  .slot .h3 { margin: 10px 0 8px; font-size: 22px; }
+  .slot p { margin: 0; font-size: 15.5px; color: var(--ink-2); max-width: 420px; }
+  .slot .soon { margin-top: auto; padding-top: 22px; font-family: var(--mono); font-size: 13px; color: var(--ink-3); }
+  .slot .soon .caret { width: 0.55em; height: 1em; background: var(--ink-3); }
+
+  /* ---------- citation ---------- */
+  .bib { position: relative; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 22px 24px; }
+  .bib pre { margin: 0; font-family: var(--mono); font-size: 13.5px; line-height: 1.65; white-space: pre-wrap; word-break: break-word; color: var(--ink); }
+  .bib .copy { position: absolute; top: 14px; right: 14px; height: 34px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line-2); background: var(--surface-2); color: var(--ink-2); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+  .bib .copy:hover { color: var(--accent); border-color: var(--accent); }
+
+  footer { margin-top: 112px; border-top: 1px solid var(--line); }
+  footer .foot { padding: 26px 0 64px; display: flex; justify-content: space-between; align-items: flex-start; gap: 16px 40px; flex-wrap: wrap; font-size: 13.5px; color: var(--ink-3); line-height: 1.6; }
+  footer .brand { font-size: 16px; color: var(--ink); }
+  footer a { text-underline-offset: 3px; }
+
+  /* spacing utilities: declared last so they win over component margins */
+  .gap { margin-top: 36px; }
+  .gap-l { margin-top: 64px; }
+
+  /* ---------- responsive ---------- */
+  @media (max-width: 980px) {
+    .topnav nav { display: none; }
+    .hero { padding-top: 52px; }
+    .hero-grid { grid-template-columns: 1fr; gap: 40px; }
+    .hero-sheet { max-width: 560px; }
+    .two { grid-template-columns: 1fr; gap: 32px; }
+    .steps3, .cards3, .stages, .facts { grid-template-columns: 1fr; }
+    .stages, .facts { gap: 26px 0; }
+    .duo, .slots { grid-template-columns: 1fr; }
+    /* timeline: fold step into the track name and keep the names in view while the lanes scroll */
+    .tl { min-width: 840px; }
+    .tl-row { grid-template-columns: 128px minmax(0, 1fr); }
+    .tl-step, .tl-count, .tl-head .tl-h + .tl-h { display: none; }
+    .tl-meta { display: inline; }
+    .tl-name, .tl-head .tl-h { position: sticky; left: 0; z-index: 2; align-self: stretch; display: flex; flex-direction: column; justify-content: center; background: var(--surface); }
+    .tl-head .tl-h { justify-content: flex-end; }
+    .tl-row.is-hot .tl-name { background: linear-gradient(var(--tt), var(--tt)), var(--surface); }
+    .tl-name::before { top: 18px; bottom: 18px; }
+    .lane { margin: 0 30px 0 34px; }
+  }
+  @media (max-width: 760px) {
+    body { font-size: 16.5px; }
+    .wrap { padding: 0 20px; }
+    section.sec { padding-top: 84px; }
+    .sec-head { grid-template-columns: 1fr; row-gap: 6px; margin-bottom: 30px; }
+    .sec-tag { padding-top: 0; }
+    .sec-tag i { display: inline; margin-right: 8px; }
+    figure.paper { padding: 12px 12px 12px; border-radius: 12px; }
+    .anat { padding: 18px 16px 14px; }
+    .srow { grid-template-columns: 100px minmax(0, 1fr); }
+    .sheet-rows { font-size: 14px; }
+    .blocks > div { grid-template-columns: 1fr; row-gap: 2px; }
+    details.more summary { padding: 16px 18px; }
+    details.more .inner { padding: 4px 18px 18px; }
+    .bib .copy { position: static; margin-bottom: 14px; }
+    .xsheet .srow { grid-template-columns: 70px max-content; }
+    .xsheet .sheet-rows { padding: 12px 16px 14px; }
+    .order { flex-direction: column; gap: 4px; }
+    .order .arr { width: auto; height: 22px; padding: 0; transform: rotate(90deg); }
+    .order .br { margin-bottom: 4px; }
+    figure.paper a.zoom::after { content: "Tap to enlarge"; display: block; margin-top: 8px; font-family: var(--mono); font-size: 10.5px; font-weight: 500; letter-spacing: .1em; text-transform: uppercase; color: #6b675d; text-align: right; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .caret { animation: none; }
+    * { transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="topnav">
+  <div class="wrap">
+    <a class="brand" href="#top" aria-label="SpeechScript, back to top">Speech<span class="acc">Script</span></a>
+    <nav aria-label="Sections">
+      <a href="#idea">Idea</a>
+      <a href="#program">Program</a>
+      <a href="#renderer">Renderer</a>
+      <a href="#extraction">Extraction</a>
+      <a href="#generation">Generation</a>
+      <a href="#results">Results</a>
+      <a href="#cite">Cite</a>
+    </nav>
+    <button class="theme" type="button" id="theme-toggle" aria-label="Switch to dark mode">
+      <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+      <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+    </button>
+  </div>
+</header>
+
+<main id="main" tabindex="-1">
+
+<!-- ============================== HERO ============================== -->
+<section class="hero" id="top" aria-labelledby="hero-title">
+  <div class="wrap">
+    <p class="kick">Text-to-speech · Program generation</p>
+    <h1 class="wordmark" id="hero-title">Speech<span class="acc">Script</span><span class="caret" aria-hidden="true"></span></h1>
+
+    <div class="hero-grid">
+      <div class="hero-text">
+        <p class="paper-title">Text-to-Speech as Program Generation</p>
+        <p class="hero-lede">A language model writes a text program that says how a sentence should sound: its phones, timing, pitch, and spectral shape. A renderer executes the program to produce speech.</p>
+
+        <p class="authors">
+          <span><a href="https://zhishengzheng.com/" target="_blank" rel="noopener">Zhisheng Zheng</a></span>
+          <span><a href="https://www.cs.utexas.edu/~harwath/" target="_blank" rel="noopener">David Harwath</a></span>
+        </p>
+        <p class="affils">The University of Texas at Austin</p>
+        <p class="contact">Correspondence: <a href="mailto:zszheng@utexas.edu">zszheng@utexas.edu</a></p>
+
+        <div class="links">
+          <!-- TODO: when the paper is out, turn this into <a class="btn primary" href="https://arxiv.org/abs/XXXX.XXXXX"> and drop the "soon" tag -->
+          <span class="btn soon" aria-disabled="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg>
+            Paper <span class="tag">soon</span>
+          </span>
+          <!-- TODO: link to #samples once audio is posted -->
+          <span class="btn soon" aria-disabled="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14v-3a8 8 0 0 1 16 0v3"/><path d="M4 13H3v7h4v-7H4zm16 0h1v7h-4v-7h3z"/></svg>
+            Audio samples <span class="tag">soon</span>
+          </span>
+          <a class="btn" href="#cite">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h10a2 2 0 0 1 2 2v14l-7-3-7 3V6a2 2 0 0 1 2-2z"/></svg>
+            BibTeX
+          </a>
+        </div>
+      </div>
+
+      <figure class="hero-sheet">
+        <div class="sheet fold" data-typed>
+          <div class="sheet-top">SpeechScript program</div>
+          <div class="sheet-rows">
+            <div class="srow"><span class="slabel" data-t="label">phones</span><span class="sval"><span data-t>ih</span> <span data-t>n</span> <span data-t>b</span> <span data-t>iy</span> <span data-t>ih</span> <span data-t>ng</span> <span data-t>k</span> <span data-t>…</span></span></div>
+            <div class="srow"><span class="slabel" data-t="label">constants</span><span class="sval"><i data-t>11 shared values</i></span></div>
+            <div class="srow"><span class="slabel" data-t="label">plan</span><span class="sval"><span data-t>ih</span> <span data-t>80</span> <span data-t>281</span> <span data-t>300</span></span></div>
+            <div class="srow"><span class="slabel" data-t="label">sources</span><span class="sval"><span data-t>ih</span> <span data-t>V</span> <span data-t>-80</span> <span data-t>-47</span> <span data-t>-36</span> <span data-t>…</span></span></div>
+            <div class="srow"><span class="slabel" data-t="label">tract</span><span class="sval"><span data-t>ih</span> <span data-t>F</span> <span data-t>520</span> <span data-t>2460</span> <span data-t>2970</span> <span data-t>…</span></span></div>
+          </div>
+          <div class="sheet-foot">64 numeric values per phone</div>
+        </div>
+        <script>
+          /* reveal the program token by token, once; skipped when the visitor prefers reduced motion */
+          (function () {
+            var sheet = document.currentScript.previousElementSibling;
+            if (!sheet || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+            var items = Array.prototype.slice.call(sheet.querySelectorAll('[data-t]'));
+            var caret = document.createElement('span');
+            caret.className = 'caret';
+            caret.setAttribute('aria-hidden', 'true');
+            sheet.classList.add('is-typing');
+            var n = 0;
+            function tick() {
+              if (n >= items.length) { sheet.classList.remove('is-typing'); setTimeout(function () { caret.remove(); }, 2600); return; }
+              var el = items[n++];
+              el.classList.add('on');
+              el.after(caret);
+              setTimeout(tick, el.getAttribute('data-t') === 'label' ? 240 : 80);
+            }
+            setTimeout(tick, 500);
+          })();
+        </script>
+        <figcaption>The start of each block for a sentence that begins <i>“In being…”</i>. The plan, sources, and tract rows shown belong to its first phone, /ih/.</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== IDEA ============================== -->
+<section class="sec" id="idea" aria-labelledby="idea-h">
+  <div class="wrap">
+    <header class="sec-head">
+      <p class="sec-tag"><i>01</i>Idea</p>
+      <div>
+        <h2 class="h2" id="idea-h">The language model writes a program. <span class="acc">The renderer plays it.</span></h2>
+        <p class="lede">A sentence can be spoken in many ways. SpeechScript represents one reading as a text program that specifies pronunciation, timing, pitch, and spectral shape. The input text reaches the audio only through that program.</p>
+      </div>
+    </header>
+
+    <figure class="paper">
+      <a class="zoom" href="figs/model-overview.png" target="_blank" rel="noopener"><img src="figs/model-overview.png" width="2400" height="602" alt="Pipeline diagram. Input text goes into a language model, which writes a SpeechScript program with five blocks: phones, constants, plan, sources, and tract. The program goes into a renderer made of a formula synthesizer and neural corrections, which outputs a speech waveform."></a>
+      <figcaption><b>Overview.</b> A language model writes a SpeechScript program from text. The program expands to 43 acoustic controls per 5&nbsp;ms frame. The renderer combines harmonic and noise synthesis with neural corrections to produce speech.</figcaption>
+    </figure>
+
+    <ol class="steps3">
+      <li class="t-coral">
+        <span class="k">1 · Write</span>
+        <span class="eq"><math><mover accent="true"><mi>p</mi><mo>^</mo></mover><mo>=</mo><msub><mi mathvariant="normal">Decode</mi><mi>𝒢</mi></msub><mo>(</mo><msub><mi>π</mi><mi>θ</mi></msub><mo>,</mo><mi>ξ</mi><mo>)</mo></math></span>
+        <p>The language model reads a prompt containing the sentence and instructions for writing the program, then writes the program one token at a time under a grammar.</p>
+      </li>
+      <li class="t-gold">
+        <span class="k">2 · Expand</span>
+        <span class="eq"><math><mi>𝐜</mi><mo>=</mo><mi>E</mi><mo>(</mo><mover accent="true"><mi>p</mi><mo>^</mo></mover><mo>)</mo></math></span>
+        <p>A deterministic expansion turns the program into 43 acoustic controls for every 5&nbsp;ms frame. Nothing is sampled or learned in this step.</p>
+      </li>
+      <li class="t-green">
+        <span class="k">3 · Render</span>
+        <span class="eq"><math><mover accent="true"><mi>x</mi><mo>~</mo></mover><mo>=</mo><msub><mi>ℛ</mi><mi>η</mi></msub><mo>(</mo><mi>𝐜</mi><mo>,</mo><mi>w</mi><mo>)</mo></math></span>
+        <p>The renderer receives only the controls and white noise, and outputs the waveform. It never sees the prompt.</p>
+      </li>
+    </ol>
+
+    <div class="facts">
+      <div>
+        <h3>Text tokens only</h3>
+        <p>Programs are tokenized with the language model's original text tokenizer. No speech tokens are added.</p>
+      </div>
+      <div>
+        <h3>Numbers with units</h3>
+        <p>Durations are in milliseconds, pitch and formants in hertz, levels in decibels. Each field has an acoustic meaning.</p>
+      </div>
+      <div>
+        <h3>No reference recording</h3>
+        <p>Recordings are used to fit training programs. At synthesis time the model starts from text alone.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== PROGRAM ============================== -->
+<section class="sec" id="program" aria-labelledby="program-h">
+  <div class="wrap">
+    <header class="sec-head">
+      <p class="sec-tag"><i>02</i>Program</p>
+      <div>
+        <h2 class="h2" id="program-h">One reading of a sentence, <span class="acc">written down as text.</span></h2>
+        <p class="lede">A program lists the phones, then says how long each one lasts, how its pitch moves, how loud each sound source is, and how the vocal tract shapes it.</p>
+      </div>
+    </header>
+
+    <div class="two">
+      <div class="prose">
+        <h3 class="h3">Five blocks, one phone sequence</h3>
+        <p>The <code>phones</code> block fixes the sequence, pauses included. The <code>plan</code>, <code>sources</code>, and <code>tract</code> blocks then each follow that same sequence, phone by phone.</p>
+        <p>The plan also summarizes the utterance and each phrase between pauses with its duration, median pitch, and 10th and 90th pitch percentiles. These summaries and optional word labels guide generation. Only phone durations and acoustic values are executed.</p>
+      </div>
+      <dl class="sheet blocks">
+        <div><dt>phones</dt><dd>The phones in order, including pauses (<code>pau</code>).</dd></div>
+        <div><dt>constants</dt><dd>11 values shared across phones: two formant bandwidths, the breathiness level, and four higher resonances with their bandwidths.</dd></div>
+        <div><dt>plan</dt><dd>Duration and pitch for every phone, with utterance and phrase summaries.</dd></div>
+        <div><dt>sources</dt><dd>Levels of the sound sources: voice (<code>V</code>), aspiration (<code>H</code>), and frication (<code>N</code>).</dd></div>
+        <div><dt>tract</dt><dd>Glottal pulse shape, resonances, and spectral gains.</dd></div>
+      </dl>
+    </div>
+
+    <!-- Interactive version of the paper's representation figure. Data lives in the script at the bottom (ANATOMY). -->
+    <figure class="anat gap" id="anatomy">
+      <div class="anat-head">
+        <h3 class="h3">Inside one phone: /r/, 110&nbsp;ms</h3>
+        <span class="hint" data-hint hidden><span class="mouse">hover a field to trace it · click to pin</span><span class="touch">tap a field to trace it</span></span>
+      </div>
+      <div data-mount></div>
+      <noscript><img src="figs/speechscript-excerpt.png" width="2400" height="1185" alt="A SpeechScript excerpt for a 110 millisecond /r/. Plan: duration 110 and pitch 187, 188, 190. Sources: eleven voice levels between minus 17 and minus 20 decibels. Tract: five triplets of formant frequencies F1 to F3 and two pairs for F4 and F5. Below, each field is drawn on a time axis at its own sampling interval."></noscript>
+      <figcaption>SpeechScript for a 110&nbsp;ms /r/. Colors link fields to sample times. Each track has its own sampling interval, so the same 110&nbsp;ms holds 11 voice levels but only 3 pitch values. Each dot is one value, a triplet (F<sub>1</sub>–F<sub>3</sub>), or a pair (F<sub>4</sub>, F<sub>5</sub>).</figcaption>
+    </figure>
+
+    <div class="two gap-l">
+      <div class="prose">
+        <h3 class="h3">Times are never written</h3>
+        <p>The line <code>r 110 187 188 190</code> gives /r/ a duration of 110&nbsp;ms and three pitch values in Hz, with no timestamps. Each track is sampled on its own fixed grid that runs across the whole utterance, and the phone durations decide which samples fall inside which phone. A short phone can end up with no pitch sample of its own.</p>
+        <h3 class="h3">Values are rounded</h3>
+        <p>Durations to 5&nbsp;ms, pitch to 1&nbsp;Hz, other frequencies and bandwidths to 10&nbsp;Hz, levels to 1&nbsp;dB, and the glottal pulse shape to multiples of 0.05.</p>
+        <h3 class="h3">Running a program is interpolation</h3>
+        <p>Each track is interpolated to one value per 5&nbsp;ms frame. Together with the 11 constants, the 32 tracks give the 43 controls that the renderer receives.</p>
+      </div>
+      <table class="tbl">
+        <caption>Sampling intervals for the 32 time-varying controls. Field labels are shown in color. Pitch follows the duration directly, without a label.</caption>
+        <thead><tr><th scope="col">Interval</th><th scope="col">Controls</th><th scope="col" class="num">Count</th></tr></thead>
+        <tbody>
+          <tr class="grp"><td class="rate" rowspan="1">10 ms<span class="stride" style="--s:6px" aria-hidden="true"></span></td><td>Voice (<code>V</code>) and frication (<code>N</code>) levels</td><td class="num">2</td></tr>
+          <tr><td class="rate" rowspan="2">20 ms<span class="stride" style="--s:12px" aria-hidden="true"></span></td><td>Formant frequencies <span class="nb">F<sub>1</sub>–F<sub>3</sub></span> (<code>F</code>)</td><td class="num">3</td></tr>
+          <tr class="grp"><td>Nasal pole and zero with bandwidths (<code>+</code>)</td><td class="num">4</td></tr>
+          <tr><td class="rate" rowspan="4">40 ms<span class="stride" style="--s:24px" aria-hidden="true"></span></td><td>Pitch, aspiration (<code>H</code>), pulse shape (<code>R</code>)</td><td class="num">3</td></tr>
+          <tr><td>Formant bandwidths <span class="nb">B<sub>1</sub>–B<sub>3</sub></span> (<code>B</code>)</td><td class="num">3</td></tr>
+          <tr><td>Formant gains (<code>A</code>)</td><td class="num">4</td></tr>
+          <tr class="grp"><td>Frication band levels (<code>S</code>)</td><td class="num">7</td></tr>
+          <tr><td class="rate" rowspan="2">80 ms<span class="stride" style="--s:48px" aria-hidden="true"></span></td><td>Formant frequencies <span class="nb">F<sub>4</sub>, F<sub>5</sub></span> (<code>X</code>)</td><td class="num">2</td></tr>
+          <tr><td>High-band gains (<code>G</code>)</td><td class="num">4</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <details class="more">
+      <summary>
+        <span>What every field means<small>All 43 acoustic controls, with units, sampling intervals, and what changing each one does to the sound.</small></span>
+        <span class="chev" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M7 1v12M1 7h12"/></svg></span>
+      </summary>
+      <div class="inner">
+        <div class="tbl-scroll">
+        <table class="tbl ctrl">
+          <thead><tr><th scope="col">Field</th><th scope="col">Parameter</th><th scope="col">Unit</th><th scope="col">Interval</th><th scope="col">Acoustic interpretation</th></tr></thead>
+          <tbody>
+            <tr class="sec-row"><td colspan="5">Prosody</td></tr>
+            <tr><td><code>D</code></td><td>Phone duration</td><td>frames</td><td>per phone</td><td>A phone or pause of <i>d</i> frames lasts 5<i>d</i>&nbsp;ms. Changing its duration alters the rhythm of the utterance.</td></tr>
+            <tr><td><code>P</code></td><td>Fundamental frequency <i>f</i><sub>0</sub></td><td>Hz</td><td>40 ms</td><td><i>f</i><sub>0</sub> sets the spacing between harmonics. Doubling it raises pitch by one octave.</td></tr>
+            <tr class="sec-row"><td colspan="5">Glottal source</td></tr>
+            <tr><td><code>V</code></td><td>Voice level</td><td>dB</td><td>10 ms</td><td>Sets the amplitude of the periodic source. Raising it also increases the accompanying breath noise.</td></tr>
+            <tr><td><code>R</code></td><td>Pulse shape <i>R</i><sub>d</sub></td><td>–</td><td>40 ms</td><td>A smaller <i>R</i><sub>d</sub> gives a sharper glottal closure, stronger upper harmonics and a brighter voice.</td></tr>
+            <tr><td><code>breath</code></td><td>Breathiness ratio</td><td>dB</td><td>utterance</td><td>Sets the level of breath noise relative to the voice. Higher values make vowels sound breathier.</td></tr>
+            <tr><td><code>H</code></td><td>Aspiration level</td><td>dB</td><td>40 ms</td><td>Controls glottal noise even without voicing, as in /h/ and the release of aspirated /p/, /t/ and /k/.</td></tr>
+            <tr class="sec-row"><td colspan="5">Frication and stop releases</td></tr>
+            <tr><td><code>N</code></td><td>Frication level</td><td>dB</td><td>10 ms</td><td>Sets the level of noise from turbulence at an oral constriction or from the release of a stop.</td></tr>
+            <tr><td><code>S</code></td><td>Frication band levels</td><td>dB</td><td>40 ms</td><td>Seven bands shape the noise spectrum. The peak frequency is typically higher in <i>see</i> than in <i>she</i>.</td></tr>
+            <tr class="sec-row"><td colspan="5">Vocal tract resonances</td></tr>
+            <tr><td><code>F</code></td><td>First formant F<sub>1</sub></td><td>Hz</td><td>20 ms</td><td>Lowering the tongue generally raises F<sub>1</sub>. The vowel in <i>had</i> has a higher F<sub>1</sub> than the vowel in <i>heed</i>.</td></tr>
+            <tr><td><code>F</code></td><td>Second formant F<sub>2</sub></td><td>Hz</td><td>20 ms</td><td>Tongue fronting tends to raise F<sub>2</sub> and lip rounding to lower it. F<sub>2</sub> is typically higher in <i>see</i> than in <i>too</i>.</td></tr>
+            <tr><td><code>F</code></td><td>Third formant F<sub>3</sub></td><td>Hz</td><td>20 ms</td><td>Tongue shape affects F<sub>3</sub>. A low F<sub>3</sub> is an important cue to the English /r/ sound.</td></tr>
+            <tr><td><code>X</code></td><td>Upper formants F<sub>4</sub>, F<sub>5</sub></td><td>Hz</td><td>80 ms</td><td>The length and shape of the vocal tract influence these resonances and thus the speaker's timbre.</td></tr>
+            <tr><td><code>B</code></td><td>Bandwidths B<sub>1</sub>–B<sub>3</sub></td><td>Hz</td><td>40 ms</td><td>Wider bandwidths increase damping, so the first three resonances decay faster and their peaks broaden.</td></tr>
+            <tr><td><code>B4</code>, <code>B5</code></td><td>Bandwidths B<sub>4</sub>, B<sub>5</sub></td><td>Hz</td><td>utterance</td><td>Larger values broaden and weaken the peaks at F<sub>4</sub> and F<sub>5</sub>.</td></tr>
+            <tr><td><code>Fh</code></td><td>Higher resonances</td><td>Hz</td><td>utterance</td><td>Four resonances above F<sub>5</sub> determine which high frequencies the vocal tract emphasizes.</td></tr>
+            <tr><td><code>Bh</code></td><td>Bandwidths above F<sub>5</sub></td><td>Hz</td><td>utterance</td><td>Each bandwidth sets the damping of one resonance above F<sub>5</sub>. Greater damping flattens its peak.</td></tr>
+            <tr class="sec-row"><td colspan="5">Nasal coupling</td></tr>
+            <tr><td><code>+</code></td><td>Nasal pole frequency</td><td>Hz</td><td>20 ms</td><td>Lowering the velum couples the nasal cavity to the vocal tract and adds a low resonance at the pole.</td></tr>
+            <tr><td><code>+</code></td><td>Pole bandwidth</td><td>Hz</td><td>20 ms</td><td>Greater damping makes the nasal peak broader and weaker.</td></tr>
+            <tr><td><code>+</code></td><td>Nasal zero frequency</td><td>Hz</td><td>20 ms</td><td>Oral closure creates a spectral dip. Its frequency typically rises from /m/ to /n/ to the final nasal in <i>sing</i>.</td></tr>
+            <tr><td><code>+</code></td><td>Zero bandwidth</td><td>Hz</td><td>20 ms</td><td>Increasing it generally broadens the spectral dip and reduces its depth.</td></tr>
+            <tr class="sec-row"><td colspan="5">Equalization</td></tr>
+            <tr><td><code>A</code></td><td>Formant gains</td><td>dB</td><td>40 ms</td><td>Four equalizers track F<sub>1</sub> through F<sub>4</sub> and boost or attenuate energy around each formant.</td></tr>
+            <tr><td><code>G</code></td><td>High-band gains</td><td>dB</td><td>80 ms</td><td>Gains at 5.6, 7.0, 8.6 and 10.2&nbsp;kHz adjust the brightness of voice and aspiration without affecting frication.</td></tr>
+          </tbody>
+        </table>
+        </div>
+        <p class="note">The vocal tract filters the periodic source and glottal noise. Frication bypasses this filter. Fitted values of <i>R</i><sub>d</sub> and the bandwidths only approximate the underlying physiology. Equalizer gains have no direct physiological interpretation.</p>
+      </div>
+    </details>
+  </div>
+</section>
+
+<!-- ============================== RENDERER ============================== -->
+<section class="sec" id="renderer" aria-labelledby="renderer-h">
+  <div class="wrap">
+    <header class="sec-head">
+      <p class="sec-tag"><i>03</i>Renderer</p>
+      <div>
+        <h2 class="h2" id="renderer-h">Formulas make the sound. <span class="acc">A small network corrects it.</span></h2>
+        <p class="lede">The core of the renderer is a differentiable source–filter synthesizer with no learned parameters. A temporal CNN of about one million parameters adds bounded corrections to its harmonic and noise paths. The output is speech at 22,050&nbsp;Hz.</p>
+      </div>
+    </header>
+
+    <figure class="paper narrow">
+      <a class="zoom" href="figs/speechscript-acoustic-flow-cnn.png" target="_blank" rel="noopener"><img src="figs/speechscript-acoustic-flow-cnn.png" width="2400" height="1586" loading="lazy" alt="Signal flow of the renderer. Voicing and vocal tract controls give a filtered voice spectrum. Aspiration and frication controls give a noise power spectrum. A neural corrections block with 70 milliseconds of context on each side adjusts voice level, aperiodicity, phase offsets, noise level, modulation depth and gain. A harmonic waveform and a noise waveform are synthesized and summed into the speech waveform."></a>
+      <figcaption><b>Acoustic rendering.</b> The vocal tract filters the glottal source. The renderer splits voice power between harmonics and noise, combines aperiodic voice power with aspiration and frication power, and sums the two waveforms. Solid arrows trace signal flow. Dashed arrows show neural corrections. The plots are illustrative.</figcaption>
+    </figure>
+
+    <div class="duo gap">
+      <div class="panel p-green">
+        <div class="panel-top"><span class="k">No learned parameters</span><h3 class="h3">Formula synthesizer</h3></div>
+        <ul>
+          <li>Pitch sets the harmonic frequencies. A Liljencrants–Fant glottal pulse, shaped by one program value, sets the source spectrum.</li>
+          <li>The vocal tract filter has five formants, four higher resonances, a nasal pole–zero pair, and eight equalizers. It shapes the amplitude and phase of each harmonic without shifting its frequency.</li>
+          <li>Harmonics are summed with a phase that accumulates continuously across phones. The remaining voice power, aspiration, breath noise, and frication shape filtered white noise.</li>
+        </ul>
+      </div>
+      <div class="panel p-coral">
+        <div class="panel-top"><span class="k">≈ 1M parameters</span><h3 class="h3">Neural corrections</h3></div>
+        <ul>
+          <li>A temporal CNN sees 70&nbsp;ms of acoustic context on either side of each frame: 35 of the controls plus two 48-bin log-mel spectra computed from them.</li>
+          <li>It predicts bounded corrections to harmonic amplitudes, phase offsets, and noise synthesis, including how much of the voice power is aperiodic.</li>
+          <li>It receives no text, phone labels, or speaker identity. The program still sets the vocal tract poles and the harmonic frequencies.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== EXTRACTION ============================== -->
+<section class="sec" id="extraction" aria-labelledby="extraction-h">
+  <div class="wrap">
+    <header class="sec-head">
+      <p class="sec-tag"><i>04</i>Extraction</p>
+      <div>
+        <h2 class="h2" id="extraction-h">Programs are fitted to recordings, <span class="acc">then used as training text.</span></h2>
+        <p class="lede">For each recording and its transcript, we fit a program whose rendering approximates the recording. The fitted programs are the targets the language model learns to write. The same procedure trains the renderer along the way.</p>
+      </div>
+    </header>
+
+    <figure class="paper">
+      <a class="zoom" href="figs/dsp-training.png" target="_blank" rel="noopener"><img src="figs/dsp-training.png" width="2400" height="1081" loading="lazy" alt="Three stages. Stage 1, dense fitting per recording: dense controls are fitted through the formula synthesizer with pitch and timing fixed. Stage 2, renderer training across recordings: the sparsified control tracks are held fixed while the renderer is trained. Stage 3, level refitting per recording: the renderer is frozen and only levels and gains are refitted."></a>
+      <figcaption><b>Program extraction and renderer training.</b> Stage 1 fits dense controls to each recording. Stage 2 holds the sparsified controls fixed and trains one renderer across recordings. Stage 3 freezes the renderer and refits levels and gains. The curves show two of the 43 controls over 140&nbsp;ms. Gray dots mark the previous voice levels. Each loss compares synthesized speech (blue) with the recording (black). Dashed arrows indicate which parameters it updates.</figcaption>
+    </figure>
+
+    <ol class="stages gap">
+      <li>
+        <h3 class="h3">Dense fitting<small>Per recording</small></h3>
+        <p>We align the transcript to the recording and estimate its pitch. Both stay fixed. All other controls are fitted at every 5&nbsp;ms frame by gradient descent through the formula synthesizer.</p>
+      </li>
+      <li>
+        <h3 class="h3">Renderer training<small>Across recordings</small></h3>
+        <p>The dense fit is sampled on the program grid and quantized. With these sparse controls held fixed, one renderer is trained for all recordings with reconstruction, adversarial, and feature-matching losses.</p>
+      </li>
+      <li>
+        <h3 class="h3">Level refitting<small>Per recording</small></h3>
+        <p>With the renderer frozen, only source levels, breathiness, and gains are refitted. Durations, pitch, and resonances stay as they are. Levels are rounded to 1&nbsp;dB and the result is serialized as the training target.</p>
+      </li>
+    </ol>
+
+    <div class="sub-head gap-l">
+      <h3 class="h3">A recording, read as a program</h3>
+      <p>Fitting turns a recording into something you can read: a pitch contour, three source levels, and formant tracks, aligned to phones and words. Rendering the fitted program without any language model gives the reconstruction.</p>
+    </div>
+    <figure class="paper gap" style="margin-top:22px">
+      <a class="zoom" href="figs/encode-decode-example.png" target="_blank" rel="noopener"><img src="figs/encode-decode-example.png" width="2400" height="1541" loading="lazy" alt="Three aligned panels for the phrase 'in being comparatively modern'. Top: spectrogram of the recording. Middle: the fitted program, shown as a pitch contour in hertz, voice, frication and aspiration levels, and the first three formant frequencies. Bottom: spectrogram of the reconstruction rendered from the program."></a>
+      <figcaption><b>Encode, then decode.</b> Reconstruction of <i>in being comparatively modern</i>. Encoding fits a SpeechScript program to the recording (top). Decoding renders the fitted program without a language model to produce the reconstruction (bottom). The middle panel shows pitch, source levels, and the first three formant frequencies. The dots mark the onset and end of <i>modern</i>.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- ============================== GENERATION ============================== -->
+<section class="sec" id="generation" aria-labelledby="generation-h">
+  <div class="wrap">
+    <header class="sec-head">
+      <p class="sec-tag"><i>05</i>Generation</p>
+      <div>
+        <h2 class="h2" id="generation-h">Plan the sentence first. <span class="acc">Then fill in the sound.</span></h2>
+        <p class="lede">A pretrained text language model is fine-tuned to write the fitted programs. At inference, a grammar constrains every token, so each program it writes can be executed.</p>
+      </div>
+    </header>
+
+    <div class="two">
+      <div class="prose">
+        <h3 class="h3">Plan-first order</h3>
+        <p>The same autoregressive model writes three parts in sequence: the prefix with <code>phones</code>, <code>constants</code>, and <code>plan</code>, then all of <code>sources</code>, then all of <code>tract</code>. The first source level can therefore depend on the last phone's planned duration and pitch.</p>
+      </div>
+      <div class="prose">
+        <h3 class="h3">Training</h3>
+        <p><b>Supervised fine-tuning</b> minimizes next-token cross-entropy over complete programs, conditioned on their prompts.</p>
+        <p>We also study <b>direct preference optimization</b>: for the same transcript, the prefix fitted to the recording is preferred to a prefix generated by the fine-tuned model. Only the phone sequence, with its pauses, and the plan count toward the preference.</p>
+      </div>
+    </div>
+
+    <div class="order gap" role="img" aria-label="Writing order. First the prefix u: phones, constants and plan. Then s: sources. Then r: tract.">
+      <div class="part u">
+        <div class="segs">
+          <div class="seg">phones<small>what is said</small></div>
+          <div class="seg">constants<small>utterance-wide values</small></div>
+          <div class="seg o-plan">plan<small>how long, at what pitch</small></div>
+        </div>
+        <div class="br"><b>u</b> · prefix</div>
+      </div>
+      <div class="arr" aria-hidden="true">→</div>
+      <div class="part s">
+        <div class="segs"><div class="seg o-src">sources<small>how loud each source is</small></div></div>
+        <div class="br"><b>s</b> · given u</div>
+      </div>
+      <div class="arr" aria-hidden="true">→</div>
+      <div class="part r">
+        <div class="segs"><div class="seg o-tract">tract<small>how the spectrum is shaped</small></div></div>
+        <div class="br"><b>r</b> · given u and s</div>
+      </div>
+    </div>
+
+    <div class="cards3 gap-l">
+      <article class="card">
+        <span class="k">Grammar-constrained decoding</span>
+        <h3 class="h3">Only legal tokens</h3>
+        <p>At each step the decoder keeps the tokens that can extend the program under the grammar and renormalizes over them. Words and punctuation are copied. The model chooses pronunciations from a lexicon and inserts pauses. Earlier rows then determine the shape of later ones.</p>
+        <div class="ex">
+          <span class="lbl">First plan row for “Answer…”</span>
+          <span class="line">ae <span class="d">150</span> <span class="p">179 169 157 150</span></span>
+          A duration of 150&nbsp;ms fixes four pitch positions, at 20, 60, 100, and 140&nbsp;ms, and 15 positions for <code>V</code> in <code>sources</code>.
+        </div>
+      </article>
+
+      <article class="card">
+        <span class="k">Digitwise median decoding</span>
+        <h3 class="h3">The median, one digit at a time</h3>
+        <p>The decoder carries a quantile <i>u</i> that starts at ½. It emits the digit whose probability interval contains <i>u</i>, then rescales <i>u</i> within that interval for the next digit. For fixed-length unsigned numbers this returns a median of the constrained distribution.</p>
+        <div class="ex">
+          <span class="lbl">Digits 1, 2, 3 with probabilities 0.2, 0.5, 0.3</span>
+          <div class="qbar" role="img" aria-label="The unit interval split into 0 to 0.2 for digit 1, 0.2 to 0.7 for digit 2, and 0.7 to 1 for digit 3. The quantile 0.5 falls in digit 2.">
+            <span style="width:20%">1</span><span class="pick" style="width:50%">2</span><span style="width:30%">3</span>
+            <i class="u" aria-hidden="true"></i>
+            <i class="e" style="left:20%" aria-hidden="true">0.2</i><i class="e" style="left:70%" aria-hidden="true">0.7</i>
+          </div>
+          Emit <code>2</code>, and continue at (0.5 − 0.2) / 0.5 = 0.6.
+        </div>
+      </article>
+
+      <article class="card">
+        <span class="k">Cumulative switching</span>
+        <h3 class="h3">Switch when staying is unlikely</h3>
+        <p>The decoder tracks pitch presence and each source across phone boundaries. A track switches state when the cumulative probability of staying in its current state falls below one half.</p>
+        <div class="ex">
+          <span class="lbl">An inactive source, 0.3 chance of activation at each position</span>
+          <div class="sw" role="img" aria-label="Position 1: probability of still being off 0.70, the source stays off. Position 2: cumulative probability 0.49, the source turns on.">
+            <span class="h"></span><span class="h" style="text-align:center">Position 1</span><span class="h" style="text-align:center">Position 2</span>
+            <span class="h">Still off</span><span class="c">0.70</span><span class="c">0.49</span>
+            <span class="h">State</span><span class="c">off</span><span class="c on">on</span>
+          </div>
+          0.7 × 0.7 = 0.49 is below ½, so the source turns on at the second position.
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== RESULTS (placeholders) ============================== -->
+<section class="sec" id="results" aria-labelledby="results-h">
+  <div class="wrap">
+    <header class="sec-head">
+      <p class="sec-tag"><i>06</i>Results</p>
+      <div>
+        <h2 class="h2" id="results-h">Samples and numbers <span class="acc">are on the way.</span></h2>
+      </div>
+    </header>
+
+    <div class="slots">
+      <!-- TODO(results): replace this slot with the audio sample browser. -->
+      <div class="slot" id="samples">
+        <span class="k">Listen</span>
+        <h3 class="h3">Audio samples</h3>
+        <p>Synthesized speech will be posted here.</p>
+        <span class="soon">coming soon<span class="caret" aria-hidden="true"></span></span>
+      </div>
+      <!-- TODO(results): replace this slot with the evaluation tables and figures. -->
+      <div class="slot" id="evaluation">
+        <span class="k">Measure</span>
+        <h3 class="h3">Evaluation</h3>
+        <p>Quantitative results will be posted here together with the paper.</p>
+        <span class="soon">coming soon<span class="caret" aria-hidden="true"></span></span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== CITE ============================== -->
+<section class="sec" id="cite" aria-labelledby="cite-h">
+  <div class="wrap">
+    <header class="sec-head">
+      <p class="sec-tag"><i>07</i>Cite</p>
+      <div>
+        <h2 class="h2" id="cite-h">Cite</h2>
+      </div>
+    </header>
+    <div class="bib">
+      <button class="copy" type="button" id="copy-bib">Copy</button>
+      <!-- TODO: add the arXiv identifier and final year once the paper is out. -->
+<pre id="bibtex">@misc{zheng2026speechscript,
+  title  = {SpeechScript: Text-to-Speech as Program Generation},
+  author = {Zheng, Zhisheng and Harwath, David},
+  year   = {2026},
+  note   = {Preprint in preparation}
+}</pre>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <div>
+      <div class="brand">Speech<span class="acc">Script</span></div>
+      <div>Zhisheng Zheng and David Harwath · The University of Texas at Austin</div>
+    </div>
+    <div><a href="https://zhishengzheng.com/">zhishengzheng.com</a></div>
+  </div>
+</footer>
+
+<script>
+(function () {
+  'use strict';
+  /* ---------- theme toggle ---------- */
+  var root = document.documentElement;
+  var toggle = document.getElementById('theme-toggle');
+  function syncTheme() {
+    var dark = root.getAttribute('data-theme') === 'dark';
+    toggle.setAttribute('aria-label', dark ? 'Switch to light mode' : 'Switch to dark mode');
+    var meta = document.querySelector('meta[name=theme-color]');
+    if (meta) meta.setAttribute('content', dark ? '#131210' : '#f8f5ee');
+  }
+  toggle.addEventListener('click', function () {
+    var dark = root.getAttribute('data-theme') === 'dark';
+    if (dark) root.removeAttribute('data-theme'); else root.setAttribute('data-theme', 'dark');
+    try { localStorage.setItem('ss-theme', dark ? 'light' : 'dark'); } catch (e) {}
+    syncTheme();
+  });
+  syncTheme();
+
+  /* ---------- copy BibTeX ---------- */
+  var copyBtn = document.getElementById('copy-bib');
+  copyBtn.addEventListener('click', function () {
+    var text = document.getElementById('bibtex').textContent;
+    var done = function () { copyBtn.textContent = 'Copied'; setTimeout(function () { copyBtn.textContent = 'Copy'; }, 1600); };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, function () {});
+    } else {
+      var ta = document.createElement('textarea');
+      ta.value = text; document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); done(); } catch (e) {}
+      ta.remove();
+    }
+  });
+
+  /* ---------- anatomy of one phone ----------
+     The excerpt and timings come from the paper's representation figure (a 110 ms /r/).
+     t: sample times in ms from the phone onset. v: one value, a triplet, or a pair per sample. */
+  var ANATOMY = {
+    phone: 'r',
+    dur: 110,
+    tracks: [
+      { k: 'pitch', block: 'plan',    field: '',  name: 'Pitch',               unit: 'Hz', step: 40, shape: 'line',
+        t: [0, 40, 80], v: [187, 188, 190] },
+      { k: 'voice', block: 'sources', field: 'V', name: 'Voice level',         unit: 'dB', step: 10, shape: 'line',
+        t: [5, 15, 25, 35, 45, 55, 65, 75, 85, 95, 105], v: [-17, -18, -19, -18, -18, -20, -19, -17, -18, -19, -17] },
+      { k: 'f123',  block: 'tract',   field: 'F', name: 'F<sub>1</sub>–F<sub>3</sub>', unit: 'Hz', step: 20, shape: 'flat',
+        t: [10, 30, 50, 70, 90], v: [[730, 1710, 2150], [690, 1580, 2090], [660, 1540, 2060], [630, 1640, 1990], [590, 1690, 2030]] },
+      { k: 'f45',   block: 'tract',   field: 'X', name: 'F<sub>4</sub>–F<sub>5</sub>', unit: 'Hz', step: 80, shape: 'flat',
+        t: [20, 100], v: [[3940, 4850], [3670, 4830]] }
+    ]
+  };
+
+  var anat = document.getElementById('anatomy');
+  var mount = anat && anat.querySelector('[data-mount]');
+  if (mount) {
+    var A = ANATOMY, T = {};
+    A.tracks.forEach(function (tr) { T[tr.k] = tr; });
+    var esc = function (s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;'); };
+    var txt = function (v) { return Array.isArray(v) ? v.join(' ') : String(v); };
+    var spoken = { pitch: 'Pitch', voice: 'Voice level', f123: 'Formants F1 to F3', f45: 'Formants F4 and F5' };
+
+    /* a field as it appears in the program text */
+    var chip = function (k) {
+      var tr = T[k];
+      var sep = Array.isArray(tr.v[0]) ? ',' : ' ';
+      var vals = tr.v.map(function (v, i) { return '<span class="v" data-i="' + i + '">' + esc(txt(v)) + '</span>'; }).join(sep);
+      return '<button type="button" class="chip" data-k="' + k + '" aria-pressed="false" aria-label="' + spoken[k] + ': ' +
+        tr.v.length + ' samples, one every ' + tr.step + ' milliseconds">' + (tr.field ? esc(tr.field) + ' ' : '') + vals + '</button>';
+    };
+    var ph = '<span class="ph">' + esc(A.phone) + '</span>';
+    var dots = '<span class="dots">…</span>';
+    var sheet =
+      '<div class="sheet xsheet"><div class="sheet-rows">' +
+        '<div class="srow"><span class="slabel">plan</span><span class="xline">' + ph +
+          '<button type="button" class="chip" data-k="dur" aria-pressed="false" aria-label="Duration: ' + A.dur + ' milliseconds">' + A.dur + '</button>' + chip('pitch') + '</span></div>' +
+        '<div class="srow"><span class="slabel">sources</span><span class="xline">' + ph + chip('voice') + '</span></div>' +
+        '<div class="srow"><span class="slabel">tract</span><span class="xline">' + ph + dots + chip('f123') + '</span></div>' +
+        '<div class="srow"><span class="slabel"></span><span class="xline"><span class="ph" style="visibility:hidden">' + esc(A.phone) + '</span>' + dots + chip('f45') + dots + '</span></div>' +
+      '</div></div>';
+
+    /* the same fields on a time axis */
+    var H = 74;
+    var yOf = function (tr) {
+      if (tr.shape !== 'line') return function () { return 22; };
+      var lo = Math.min.apply(null, tr.v), hi = Math.max.apply(null, tr.v), span = (hi - lo) || 1;
+      return function (v) { return 30 - (v - lo) / span * 16; };
+    };
+    var ticks = [];
+    for (var t = 0; t <= A.dur; t += 20) ticks.push(t);
+    if (ticks[ticks.length - 1] !== A.dur) ticks.push(A.dur);
+    var head =
+      '<div class="tl-row tl-head" data-k="dur">' +
+        '<div class="tl-h">Track</div><div class="tl-h">Step</div><div class="tl-h c">Count</div>' +
+        '<div class="lane axis"><span class="cap">Time within /' + esc(A.phone) + '/ (ms)</span>' +
+          ticks.map(function (t) { return '<span class="tick" style="--t:' + t + '">' + t + '</span>'; }).join('') +
+          '<span class="line"></span><span class="durbar"></span></div>' +
+      '</div>';
+    var rows = A.tracks.map(function (tr) {
+      var y = yOf(tr);
+      var pts = tr.t.map(function (t, i) { return t + ',' + y(tr.v[i]).toFixed(1); }).join(' ');
+      var lane =
+        '<svg viewBox="0 0 ' + A.dur + ' ' + H + '" preserveAspectRatio="none" aria-hidden="true"><polyline class="' + tr.shape + '" points="' + pts + '"/></svg>' +
+        tr.t.map(function (t, i) {
+          return '<span class="pt" data-i="' + i + '" style="--t:' + t + ';--y:' + y(tr.v[i]).toFixed(1) + 'px"></span>' +
+                 '<span class="pv" data-i="' + i + '" style="--t:' + t + '">' + esc(txt(tr.v[i]).replace(/-/g, '−')) + '</span>';
+        }).join('');
+      return '<div class="tl-row" data-k="' + tr.k + '">' +
+          '<div class="tl-name"><b>' + tr.name + '</b><small>' + tr.unit + '<span class="tl-meta"> · every ' + tr.step + ' ms</span></small></div>' +
+          '<div class="tl-step">' + tr.step + ' ms</div>' +
+          '<div class="tl-count">' + tr.t.length + '</div>' +
+          '<div class="lane">' + lane + '</div>' +
+        '</div>';
+    }).join('');
+
+    mount.innerHTML = sheet + '<div class="tl-scroll"><div class="tl">' + head + rows + '</div></div>';
+    var hint = anat.querySelector('[data-hint]');
+    if (hint) hint.hidden = false;
+
+    /* hover or focus traces a field; click pins it; Escape or a click elsewhere releases */
+    var keyed = Array.prototype.slice.call(mount.querySelectorAll('[data-k]'));
+    var valued = Array.prototype.slice.call(mount.querySelectorAll('[data-i]'));
+    var pinned = null;
+    var same = function (a, b) { return !!a && !!b && a.k === b.k && a.i === b.i; };
+    var show = function (sel) {
+      keyed.forEach(function (el) {
+        el.classList.toggle('is-hot', !!sel && el.getAttribute('data-k') === sel.k);
+        el.classList.toggle('is-dim', !!sel && el.getAttribute('data-k') !== sel.k);
+        if (el.hasAttribute('aria-pressed')) el.setAttribute('aria-pressed', String(!!pinned && el.getAttribute('data-k') === pinned.k));
+      });
+      valued.forEach(function (el) {
+        var on = !!sel && sel.i !== null && el.closest('[data-k]').getAttribute('data-k') === sel.k && el.getAttribute('data-i') === sel.i;
+        el.classList.toggle('is-val', on);
+      });
+    };
+    var pick = function (e) {
+      var kEl = e.target.closest ? e.target.closest('[data-k]') : null;
+      if (!kEl || !mount.contains(kEl)) return null;
+      var iEl = e.target.closest('[data-i]');
+      return { k: kEl.getAttribute('data-k'), i: iEl ? iEl.getAttribute('data-i') : null };
+    };
+    mount.addEventListener('pointerover', function (e) { if (!pinned && e.pointerType !== 'touch') show(pick(e)); });
+    mount.addEventListener('pointerleave', function () { if (!pinned) show(null); });
+    mount.addEventListener('focusin', function (e) { if (!pinned) show(pick(e)); });
+    mount.addEventListener('focusout', function () { if (!pinned) show(null); });
+    mount.addEventListener('click', function (e) {
+      var sel = pick(e);
+      pinned = (!sel || same(sel, pinned)) ? null : sel;
+      show(pinned);
+    });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && pinned) { pinned = null; show(null); } });
+    document.addEventListener('click', function (e) { if (pinned && !mount.contains(e.target)) { pinned = null; show(null); } });
+  }
+})();
+</script>
+</body>
+</html>
