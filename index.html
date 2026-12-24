@@ -1435,6 +1435,10 @@
 
   <span class="author-highlighted">
       Zhisheng Zheng</span>, <span >
+      Yi-Jen Shih</span>, <span >
+      Puyuan Peng</span>, <span >
+      Haohe Liu</span>, <span >
+      Abdelrahman Mohamed</span>, <span >
       David Harwath</span>
   </div>
   
@@ -1447,7 +1451,7 @@
   
   <span class="pub-publication">
     
-      arXiv 2026
+      Preprint 2026
     
   </span>
   
@@ -1477,22 +1481,22 @@
       
     
     
-    <a href="/publication/zheng2026transdubber/" >
+    <a href="/publication/zheng2026speechscript/" >
       <div class="img-hover-zoom">
-        <img src="/publication/zheng2026transdubber/featured_hu2f19e7ebec12abff0ee41d1ca6889f5a_238090_e96928ccd74adbb68be2d3b407cefe6b.webp" height="652" width="1616"
-            class="article-banner" alt="TransDubber: Learning Timeline-Preserving Speech-to-Speech Translation" loading="lazy" style="height: auto;">
+        <img src="/publication/zheng2026speechscript/featured_hu6e4eb39188ff3470515448e862117df4_204215_ce1ddfdf1b8da7ae9940a5ec7ad070fb.webp" height="457" width="1616"
+            class="article-banner" alt="SpeechScript: Text-to-Speech as Program Generation" loading="lazy" style="height: auto;">
       </div>
     </a>
   
 
   <div class="section-subheading article-title mb-1 mt-3">
-    <a href="/publication/zheng2026transdubber/" >TransDubber: Learning Timeline-Preserving Speech-to-Speech Translation</a>
+    <a href="/publication/zheng2026speechscript/" >SpeechScript: Text-to-Speech as Program Generation</a>
   </div>
 
   
-  <a href="/publication/zheng2026transdubber/"  class="summary-link">
+  <a href="/publication/zheng2026speechscript/"  class="summary-link">
     <div class="article-style">
-      <p>Speech-to-speech translation (S2ST) increasingly preserves what is said and how it sounds, but not necessarily when speech and silence occur. For dubbing and other temporally grounded applications, matching total duration is not enough: speech and pauses must also occur at corresponding moments. We formulate timeline-preserving S2ST, which aims to preserve the source endpoint and salient internal pauses on a shared absolute timeline. We present TransDubber, an end-to-end autoregressive system that learns this temporal structure directly from aligned target waveforms, without inference-time frame-level timing control or post-hoc temporal correction. To provide this supervision, we construct 642K exactly duration-matched English-Chinese speech pairs by translating and synthesizing target speech on source-defined temporal scaffolds. Training combines a progressive supervised curriculum with verifier-guided reinforcement learning to balance translation quality and temporal alignment. On a 4,353-utterance test set spanning read and spontaneous speech, TransDubber increases the proportion of translations within 2% of the source duration from 25.6% to 61.5% and pause-alignment F1 from 0.118 to 0.550 compared with UniSS, while maintaining competitive translation quality. Our analysis shows that aligned supervision establishes timeline following, while reinforcement learning refines temporal precision and partially offsets the translation-quality cost of strict synchronization. Together, these results demonstrate the effectiveness of our data and training framework for timeline-preserving S2ST.</p>
+      <p>We present SpeechScript, which treats text-to-speech as program generation. A text-only language model writes a human-readable program in its original vocabulary, with no added speech tokens. The program specifies phone durations, pitch, source levels, and formant frequencies. A differentiable source–filter renderer with about one million learned parameters executes the program to produce a waveform. We fit a program to each training recording by backpropagating through the renderer, then use LoRA to fine-tune a 0.8B-parameter language model on these programs. A grammar constrains decoding so that every generated program executes. In single-speaker experiments on the same LJSpeech split, word error rates are 1.34% for SpeechScript, 2.47% for F5-TTS, and 5.22% for VoiceCraft. SpeechScript also matches or exceeds both baselines in speaker similarity and predicted naturalness. Users can raise the pitch of a syllable or insert a pause by editing the program and rendering it again without rerunning the language model.</p>
     </div>
   </a>
   
@@ -1500,39 +1504,175 @@
   
   <div class="btn-links">
     
-
-
-
-
-
-
-
-
-  
     
+    
+
+
+
+
+
+
+
+
   
 
 
 
-<a class="btn btn-outline-primary btn-page-header btn-sm" href="https://arxiv.org/abs/2611.00690" target="_blank" rel="noopener">
-  PDF
+
+
+
+
+
+
+
+
+<a class="btn btn-outline-primary btn-page-header btn-sm" href="https://zhishengzheng.com/speechscript/" target="_blank" rel="noopener">
+  Demo
 </a>
 
 
 
 
+
+
+
+
+
+
+
+  </div>
+  
+
+</div>
+
+  
+    
+
+
+
+
+
+
+
+
+
+
+
+  
+
+
+<div class="card-simple view-card">
+
+  
+    
+
+
+<div class="article-metadata">
+
+  
+  
+  
+  
+  <div>
+    
+
+  <span class="author-highlighted">
+      Zhisheng Zheng</span><i class="author-notes fas fa-info-circle" data-toggle="tooltip" title="Work done during an internship at NVIDIA"></i>, <span >
+      Zhifeng Kong</span>, <span >
+      Sang-Gil Lee</span>, <span >
+      Jaehyeon Kim</span>, <span >
+      Arushi Goel</span>, <span >
+      David Harwath</span>, <span >
+      Mohammad Shoeybi</span>, <span >
+      Bryan Catanzaro</span>, <span >
+      Wei Ping</span><i class="author-notes fas fa-info-circle" data-toggle="tooltip" title="Leads the effort"></i>
+  </div>
+  
+  
+
+  
+
+  
+  
+  
+  <span class="pub-publication">
+    
+      Preprint 2026
+    
+  </span>
+  
+
+  
+
+  
+  
+  
+  
+
+  
+  
+
+</div>
+
+  
+
+  
+  
+  
   
   
     
+    
+    
+      
+    
+    
+    <a href="/publication/zheng2026duetjudge/" >
+      <div class="img-hover-zoom">
+        <img src="/publication/zheng2026duetjudge/featured_huaba221d9fd1761aac038acb6eba73052_299753_d1b95debe578d4b507e429af44d5399f.webp" height="823" width="1616"
+            class="article-banner" alt="Reinforcement Learning for Music Generation with Pairwise Reward Modeling" loading="lazy" style="height: auto;">
+      </div>
+    </a>
   
-<a class="btn btn-outline-primary btn-page-header btn-sm" href="https://github.com/zszheng147/TransDubber" target="_blank" rel="noopener">
-  Code
-</a>
+
+  <div class="section-subheading article-title mb-1 mt-3">
+    <a href="/publication/zheng2026duetjudge/" >Reinforcement Learning for Music Generation with Pairwise Reward Modeling</a>
+  </div>
+
+  
+  <a href="/publication/zheng2026duetjudge/"  class="summary-link">
+    <div class="article-style">
+      <p>DuetJudge directly compares two music clips under the same caption, prioritizing text–music alignment before perceptual quality and reaching 71% agreement with human preferences. Its pairwise rewards improve Audex-2B, Audex-30B-A3B, and diffusion-based ETTA through reinforcement learning.</p>
+    </div>
+  </a>
+  
+
+  
+  <div class="btn-links">
+    
+    
+    
 
 
 
 
-<a class="btn btn-outline-primary btn-page-header btn-sm" href="https://zhishengzheng.com/transdubber/" target="_blank" rel="noopener">
+
+
+
+
+  
+
+
+
+
+
+
+
+
+
+
+
+<a class="btn btn-outline-primary btn-page-header btn-sm" href="https://zhishengzheng.com/duetjudge/" target="_blank" rel="noopener">
   Demo
 </a>
 
@@ -1556,22 +1696,8 @@
   
     
   
-  <a class="btn btn-outline-primary btn-page-header btn-sm" href="https://huggingface.co/zhisheng01/TransDubber" target="_blank" rel="noopener">
-    Model</a>
-
-  
-  
-  
-    
-  
-  
-  
-  
-  
-    
-  
-  <a class="btn btn-outline-primary btn-page-header btn-sm" href="https://huggingface.co/datasets/zhisheng01/TransDubber-testset" target="_blank" rel="noopener">
-    Testset</a>
+  <a class="btn btn-outline-primary btn-page-header btn-sm" href="https://zhishengzheng.com/duetjudge/#listen" target="_blank" rel="noopener">
+    Audio Samples</a>
 
 
   </div>
@@ -1680,6 +1806,8 @@
 
   
   <div class="btn-links">
+    
+    
     
 
 
@@ -1851,7 +1979,7 @@
         <div class="col">&nbsp;</div>
       </div>
       <div class="m-2">
-        <span class="badge badge-pill border exp-fill">&nbsp;</span>
+        <span class="badge badge-pill border ">&nbsp;</span>
       </div>
       <div class="row h-50">
         <div class="col border-right">&nbsp;</div>
@@ -1867,12 +1995,12 @@
             <div>
           
 
-              <div class="section-subheading card-title exp-title text-muted my-0">Research Intern</div>
+              <div class="section-subheading card-title exp-title text-muted my-0">ADLR Research Intern</div>
               <div class="section-subheading card-title exp-company text-muted my-0"><a href="https://www.nvidia.com/" target="_blank" rel="noopener">NVIDIA</a></div>
               <div class="text-muted exp-meta">
                 Feb 2026 &ndash;
                 
-                  Present
+                  Dec 2026
                 
                 
                   <span class="middot-divider"></span>
