@@ -999,11 +999,11 @@
           <p class="contact">Correspondence: <a href="mailto:zszheng@utexas.edu">zszheng@utexas.edu</a>, <a href="mailto:harwath@utexas.edu">harwath@utexas.edu</a></p>
         </div>
         <div class="links">
-          <!-- TODO: when the paper is out, turn this into <a class="btn primary" href="https://arxiv.org/abs/XXXX.XXXXX"> and drop the "soon" tag -->
-          <span class="btn soon" aria-disabled="true">
+          <!-- TODO: when the paper is on arXiv, point this at https://arxiv.org/abs/XXXX.XXXXX -->
+          <a class="btn" href="SpeechScript.pdf" target="_blank" rel="noopener">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg>
-            Paper <span class="tag">soon</span>
-          </span>
+            Paper
+          </a>
           <a class="btn primary" href="#samples">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14v-3a8 8 0 0 1 16 0v3"/><path d="M4 13H3v7h4v-7H4zm16 0h1v7h-4v-7h3z"/></svg>
             Audio samples
@@ -1019,7 +1019,7 @@
     <div class="hero-grid">
       <div class="abstract">
         <h2 id="abstract-h">Abstract</h2>
-        <p>We present SpeechScript, which casts text-to-speech synthesis as program generation. Our approach separates the acoustic properties that a language model must predict from those that a synthesizer can compute. Using only its original vocabulary, a 0.8B-parameter text-only language model writes a human-readable program with interpretable acoustic controls. The model first plans the timing and pitch of the entire utterance, then specifies source levels and formant frequencies for each phone. A differentiable source–filter renderer with only 1M learned parameters derives the harmonic structure of voiced speech from these controls and synthesizes the waveform. Users can directly edit any control, from pause durations to vowel formants, and re-render speech without rerunning the language model. We fit programs to recordings by backpropagating through the renderer and fine-tune the language model on the resulting transcript–program pairs. On the LJSpeech test set, SpeechScript achieves a word error rate of 1.34%, compared with 2.47% for <span class="nb">F5-TTS</span> and 5.22% for VoiceCraft. It also matches or exceeds both baselines in speaker similarity and predicted naturalness.</p>
+        <p>We present SpeechScript, which casts text-to-speech synthesis as program generation. Our approach separates the acoustic properties that a language model must predict from those that a synthesizer can compute. Using only its original vocabulary, a 0.8B-parameter text-only language model writes a human-readable program with interpretable acoustic controls. The model first plans the timing and pitch of the entire utterance, then specifies source levels and formant frequencies for each phone. A differentiable source–filter renderer with about 1M learned parameters derives the harmonic structure of voiced speech from these controls and synthesizes the waveform. Users can directly edit any control, from pause durations to vowel formants, and re-render speech without rerunning the language model. We fit programs to recordings by backpropagating through the renderer and fine-tune the language model on the resulting transcript–program pairs. On the LJSpeech test set, SpeechScript achieves a word error rate of 1.34%, compared with 2.47% for <span class="nb">F5-TTS</span> and 5.22% for VoiceCraft. It also matches or exceeds both baselines in speaker similarity and predicted naturalness.</p>
       </div>
 
       <figure class="hero-sheet">
@@ -1115,7 +1115,7 @@
       <li class="t-gold">
         <span class="k">2 · Expand</span>
         <span class="eq"><math><mi>𝐜</mi><mo>=</mo><mi>E</mi><mo>(</mo><mover accent="true"><mi>p</mi><mo>^</mo></mover><mo>)</mo></math></span>
-        <p>A fixed function <math><mi>E</mi></math> interpolates the program’s 32 time-varying tracks onto a common 5&nbsp;ms grid. With the 11 utterance-wide constants, this gives a control sequence <math><mi>𝐜</mi></math> with 43 values per frame.</p>
+        <p>A deterministic mapping <math><mi>E</mi></math> interpolates the program’s 32 time-varying tracks onto a common 5&nbsp;ms grid and broadcasts the 11 utterance-wide constants. This gives a control sequence <math><mi>𝐜</mi></math> with 43 values per frame.</p>
       </li>
       <li class="t-green">
         <span class="k">3 · Render</span>
@@ -1141,7 +1141,7 @@
       <div class="prose">
         <h3 class="h3">Five blocks, one phone sequence</h3>
         <p>The <code>phones</code> block sets the sequence of phones and pauses, which <code>plan</code>, <code>sources</code>, and <code>tract</code> all share. The durations in <code>plan</code> fix the sampling positions on each track. The source activity in <code>sources</code> determines which samples are needed in <code>tract</code>.</p>
-        <p>The plan also summarizes the utterance and each phrase between pauses by duration, median pitch, and the 10th and 90th pitch percentiles. Both <code>phones</code> and <code>plan</code> include word labels. The labels and the summaries guide generation only. The renderer uses the phone rows even when the summaries disagree.</p>
+        <p>The plan also summarizes the utterance and each phrase between pauses by duration, median pitch, and the 10th and 90th pitch percentiles. Both <code>phones</code> and <code>plan</code> keep the input words as labels, with their punctuation. The labels and the summaries guide generation. The renderer reads timing and pitch from the phone rows.</p>
       </div>
       <dl class="sheet blocks">
         <div><dt>phones</dt><dd>The phones and pauses in order, with word labels.</dd></div>
@@ -1410,7 +1410,7 @@ pau R 0.85 F 460 2620 2980,440 2670 3030 B 50 80 320 A -4 4 -6 0 S 9 -14 -11 -17
       </div>
       <div data-mount></div>
       <noscript><style>.pf.rep text { font-family:Helvetica, Arial, "Liberation Sans", "IBM Plex Sans", sans-serif;fill:#21292b;font-variant-numeric:tabular-nums; } .pf.rep .title { font-size:31px;font-weight:700;letter-spacing:-.5px; } .pf.rep .keyword { font:bold 24px Menlo, "IBM Plex Mono", Consolas, monospace;fill:#765109; } .pf.rep .code, .pf.rep .datum { font:24px Menlo, "IBM Plex Mono", Consolas, monospace; } .pf.rep .code { font-weight:550; } .pf.rep .datum { font-size:23.5px; } .pf.rep .muted { fill:#78694f; } .pf.rep .section { font-size:26px;font-weight:700; } .pf.rep .track { font-size:27px;font-weight:700;letter-spacing:-.5px; } .pf.rep .unit, .pf.rep .tick { font-size:23px;fill:#4b5256; } .pf.rep .step { font-size:25px; } .pf.rep .count { font-size:26px;font-weight:650; } .pf.rep .hair, .pf.rep .grid, .pf.rep .axis { stroke:#bac4c7;stroke-width:1.6;fill:none; } .pf.rep .grid { stroke:#c9d1d2;stroke-width:1.5;stroke-dasharray:5 6; } .pf.rep .axis { stroke:#495659;stroke-width:2; } .pf.rep .trace { stroke-linecap:round;stroke-linejoin:round;fill:none;stroke-width:3.2; }</style><div class="pf-scroll"><svg class="pf rep" viewBox="0 0 1620 573" role="img" aria-label="A SpeechScript excerpt for a 110 millisecond /r/. Plan: duration 110 and pitch 187, 188, 190. Sources: eleven voice levels between minus 17 and minus 20 decibels. Tract: five triplets of formant frequencies F1 to F3 and two pairs for F4 and F5. Below, each field is drawn on a time axis at its own sampling interval."><path d="M25 9H1557L1607 59V254Q1607 268 1593 268H25Q11 268 11 254V23Q11 9 25 9Z" fill="#fbf1d3" stroke="#333" stroke-width="2.4" stroke-linejoin="round"/><path d="M1557 9V48Q1557 59 1568 59H1607Z" fill="#fee4a3" stroke="#333" stroke-width="2.1" stroke-linejoin="round"/><text x="37" y="48" class="title">SpeechScript excerpt</text><text x="1524" y="47" text-anchor="end" class="section">Phone /r/ · 110 ms</text><path d="M36 66H1580" stroke="#c7ad71" stroke-width="1.7"/><text x="37" y="106" class="keyword">plan</text><text x="37" y="153" class="keyword">sources</text><text x="37" y="200" class="keyword">tract</text><g class="code"><text x="192" y="106" class="code">r</text><rect x="225" y="78" width="69" height="38" fill="white" stroke="#b5a783" stroke-width="1.7" rx="6"/><text x="259.5" y="106" class="code" text-anchor="middle">110</text><text x="192" y="153" class="code">r</text><text x="192" y="200" class="code">r</text><text x="235" y="200" class="code muted">…</text><text x="235" y="247" class="code muted">…</text></g><g id="rep-axes"><text x="15" y="321" class="section">Track</text><text x="269" y="321" class="section" text-anchor="middle">Step</text><text x="382" y="321" class="section" text-anchor="middle">Count</text><text x="1587" y="296" class="unit" text-anchor="end">Time within /r/ (ms)</text><path d="M12 344L1607 344" class="hair"/><path d="M477 344L1580 344" class="axis"/><path d="M477 344L477 331" class="axis"/><text x="477" y="323" class="tick" text-anchor="middle">0</text><path d="M477 345L477 566" class="grid"/><path d="M527.14 344L527.14 337" class="axis"/><path d="M577.27 344L577.27 337" class="axis"/><path d="M627.41 344L627.41 337" class="axis"/><path d="M677.55 344L677.55 331" class="axis"/><text x="677.55" y="323" class="tick" text-anchor="middle">20</text><path d="M677.55 345L677.55 566" class="grid"/><path d="M727.68 344L727.68 337" class="axis"/><path d="M777.82 344L777.82 337" class="axis"/><path d="M827.95 344L827.95 337" class="axis"/><path d="M878.09 344L878.09 331" class="axis"/><text x="878.09" y="323" class="tick" text-anchor="middle">40</text><path d="M878.09 345L878.09 566" class="grid"/><path d="M928.23 344L928.23 337" class="axis"/><path d="M978.36 344L978.36 337" class="axis"/><path d="M1028.5 344L1028.5 337" class="axis"/><path d="M1078.64 344L1078.64 331" class="axis"/><text x="1078.64" y="323" class="tick" text-anchor="middle">60</text><path d="M1078.64 345L1078.64 566" class="grid"/><path d="M1128.77 344L1128.77 337" class="axis"/><path d="M1178.91 344L1178.91 337" class="axis"/><path d="M1229.05 344L1229.05 337" class="axis"/><path d="M1279.18 344L1279.18 331" class="axis"/><text x="1279.18" y="323" class="tick" text-anchor="middle">80</text><path d="M1279.18 345L1279.18 566" class="grid"/><path d="M1329.32 344L1329.32 337" class="axis"/><path d="M1379.45 344L1379.45 337" class="axis"/><path d="M1429.59 344L1429.59 337" class="axis"/><path d="M1479.73 344L1479.73 331" class="axis"/><text x="1479.73" y="323" class="tick" text-anchor="middle">100</text><path d="M1479.73 345L1479.73 566" class="grid"/><path d="M1529.86 344L1529.86 337" class="axis"/><path d="M1580 344L1580 331" class="axis"/><text x="1580" y="323" class="tick" text-anchor="middle">110</text><path d="M1580 345L1580 566" class="grid"/><path d="M12 400L1607 400" class="hair"/><path d="M12 456L1607 456" class="hair"/><path d="M12 512L1607 512" class="hair"/><path d="M12 568L1607 568" class="hair"/></g><g id="rep-tracks"><g id="rep-pitch" class="track-group"><rect x="312" y="78" width="181.89" height="38" fill="#d7ecdb" rx="6" stroke="#126848" stroke-width="1.4"/><text x="323" y="106" class="code sample-code" text-anchor="start">187 188 190</text><rect x="12" y="347" width="1595" height="50" fill="transparent" rx="6" class="keyline"/><rect x="15" y="355" width="7" height="34" fill="#126848" rx="3.5"/><text x="35" y="381" class="track" text-anchor="start" style="fill:#126848">Pitch</text><text x="108.51" y="381" class="unit" text-anchor="start">Hz</text><text x="269" y="381" class="step" text-anchor="middle">40 ms</text><text x="382" y="381" class="count" text-anchor="middle">3</text><g class="track-data"><path d="M477 376l401.1-1.6 401.1-3.2" class="trace" stroke="#126848"/><g data-time-ms="0"><circle cx="477" cy="376" r="8" fill="#126848" stroke="#fff" stroke-width="1.5"/></g><g data-time-ms="40"><circle cx="878.09" cy="374.4" r="8" fill="#126848" stroke="#fff" stroke-width="1.5"/></g><g data-time-ms="80"><circle cx="1279.18" cy="371.2" r="8" fill="#126848" stroke="#fff" stroke-width="1.5"/></g></g></g><g id="rep-voice" class="track-group"><rect x="226" y="125" width="672.99" height="38" fill="#d9e8f5" rx="6" stroke="#306fa9" stroke-width="1.4"/><text x="237" y="153" class="code sample-code" text-anchor="start">V -17 -18 -19 -18 -18 -20 -19 -17 -18 -19 -17</text><rect x="12" y="403" width="1595" height="50" fill="transparent" rx="6" class="keyline"/><rect x="15" y="411" width="7" height="34" fill="#306fa9" rx="3.5"/><text x="35" y="437" class="track" text-anchor="start" style="fill:#306fa9">Voice level</text><text x="177.09" y="437" class="unit" text-anchor="start">dB</text><text x="269" y="437" class="step" text-anchor="middle">10 ms</text><text x="382" y="437" class="count" text-anchor="middle">11</text><g class="track-data"><polyline points="527.14,416 627.41,424 727.68,432 827.95,424 928.23,424 1028.5,440 1128.77,432 1229.05,416 1329.32,424 1429.59,432 1529.86,416" class="trace" stroke="#306fa9"/><g data-time-ms="5"><circle cx="527.14" cy="416" r="8" fill="#306fa9" stroke="#fff" stroke-width="1.5"/></g><g data-time-ms="15"><circle cx="627.41" cy="424" r="8" fill="#306fa9" stroke="#fff" stroke-width="1.5"/></g><g data-time-ms="25"><circle cx="727.68" cy="432" r="8" fill="#306fa9" stroke="#fff" stroke-width="1.5"/></g><g data-time-ms="35"><circle cx="827.95" cy="424" r="8" fill="#306fa9" stroke="#fff" stroke-width="1.5"/></g><g data-time-ms="45"><circle cx="928.23" cy="424" r="8" fill="#306fa9" stroke="#fff" stroke-width="1.5"/></g><g data-time-ms="55"><circle cx="1028.5" cy="440" r="8" fill="#306fa9" stroke="#fff" stroke-width="1.5"/></g><g data-time-ms="65"><circle cx="1128.77" cy="432" r="8" fill="#306fa9" stroke="#fff" stroke-width="1.5"/></g><g data-time-ms="75"><circle cx="1229.05" cy="416" r="8" fill="#306fa9" stroke="#fff" stroke-width="1.5"/></g><g data-time-ms="85"><circle cx="1329.32" cy="424" r="8" fill="#306fa9" stroke="#fff" stroke-width="1.5"/></g><g data-time-ms="95"><circle cx="1429.59" cy="432" r="8" fill="#306fa9" stroke="#fff" stroke-width="1.5"/></g><g data-time-ms="105"><circle cx="1529.86" cy="416" r="8" fill="#306fa9" stroke="#fff" stroke-width="1.5"/></g></g></g><g id="rep-lower" class="track-group"><rect x="269" y="172" width="1048.51" height="38" fill="#e6def4" rx="6" stroke="#6b4ca5" stroke-width="1.4"/><text x="280" y="200" class="code sample-code" text-anchor="start">F 730 1710 2150,690 1580 2090,660 1540 2060,630 1640 1990,590 1690 2030</text><rect x="12" y="459" width="1595" height="50" fill="transparent" rx="6" class="keyline"/><rect x="15" y="467" width="7" height="34" fill="#6b4ca5" rx="3.5"/><text x="35" y="493" class="track" text-anchor="start" style="fill:#6b4ca5"><tspan>F</tspan><tspan font-size="18" dy="5.5">1</tspan><tspan dy="-5.5">–F</tspan><tspan font-size="18" dy="5.5">3</tspan></text><text x="110.53" y="493" class="unit" text-anchor="start">Hz</text><text x="269" y="493" class="step" text-anchor="middle">20 ms</text><text x="382" y="493" class="count" text-anchor="middle">5</text><g class="track-data"><path d="M577.27 484L1379.45 484" class="hair" style="stroke:#6b4ca5;opacity:.58;stroke-width:2;stroke-dasharray:4 5"/><g data-time-ms="10"><circle cx="577.27" cy="484" r="8" fill="#6b4ca5" stroke="#fff" stroke-width="1.5"/></g><g data-time-ms="30"><circle cx="777.82" cy="484" r="8" fill="#6b4ca5" stroke="#fff" stroke-width="1.5"/></g><g data-time-ms="50"><circle cx="978.36" cy="484" r="8" fill="#6b4ca5" stroke="#fff" stroke-width="1.5"/></g><g data-time-ms="70"><circle cx="1178.91" cy="484" r="8" fill="#6b4ca5" stroke="#fff" stroke-width="1.5"/></g><g data-time-ms="90"><circle cx="1379.45" cy="484" r="8" fill="#6b4ca5" stroke="#fff" stroke-width="1.5"/></g></g></g><g id="rep-upper" class="track-group"><rect x="269" y="219" width="326.34" height="38" fill="#f1ecfa" rx="6" stroke="#9b7fd0" stroke-width="1.4"/><text x="280" y="247" class="code sample-code" text-anchor="start">X 3940 4850,3670 4830</text><text x="611.34" y="247" class="code muted" text-anchor="start">…</text><rect x="12" y="515" width="1595" height="50" fill="transparent" rx="6" class="keyline"/><rect x="15" y="523" width="7" height="34" fill="#9b7fd0" rx="3.5"/><text x="35" y="549" class="track" text-anchor="start" style="fill:#7a5cb8"><tspan>F</tspan><tspan font-size="18" dy="5.5">4</tspan><tspan dy="-5.5">–F</tspan><tspan font-size="18" dy="5.5">5</tspan></text><text x="110.53" y="549" class="unit" text-anchor="start">Hz</text><text x="269" y="549" class="step" text-anchor="middle">80 ms</text><text x="382" y="549" class="count" text-anchor="middle">2</text><g class="track-data"><path d="M677.55 540L1479.73 540" class="hair" style="stroke:#9b7fd0;opacity:.58;stroke-width:2;stroke-dasharray:4 5"/><g data-time-ms="20"><circle cx="677.55" cy="540" r="8" fill="#9b7fd0" stroke="#fff" stroke-width="1.5"/></g><g data-time-ms="100"><circle cx="1479.73" cy="540" r="8" fill="#9b7fd0" stroke="#fff" stroke-width="1.5"/></g></g></g></g></svg></div></noscript>
-      <figcaption><b>One phone in a SpeechScript program.</b> Colors link the numbers for a 110&nbsp;ms /r/ to their sample times. Each dot marks a single pitch or level value, a triplet of formant frequencies F<sub>1</sub>–F<sub>3</sub>, or the pair F<sub>4</sub>, F<sub>5</sub>. All tracks share the same phone boundaries. This /r/ comes from a different program than the one above.</figcaption>
+      <figcaption><b>One phone in a SpeechScript program.</b> Each colored dot marks a pitch value, a voice level, an F<sub>1</sub>–F<sub>3</sub> triplet, or an F<sub>4</sub>, F<sub>5</sub> pair. Time zero marks the onset of this mid-utterance /r/. The sampling grids continue across phone boundaries. This /r/ comes from a different program than the one above.</figcaption>
     </figure>
 
     <div class="two gap-l">
@@ -1455,33 +1455,33 @@ pau R 0.85 F 460 2620 2980,440 2670 3030 B 50 80 320 A -4 4 -6 0 S 9 -14 -11 -17
             <tr><td><code>D</code></td><td>Phone duration</td><td>ms</td><td>per phone</td><td>–</td><td>Length of a phone or pause, rounded to 5&nbsp;ms.</td></tr>
             <tr><td><code>P</code></td><td>Pitch <i>f</i><sub>0</sub></td><td>Hz</td><td>40 ms</td><td>0</td><td>Sets the harmonic spacing.</td></tr>
             <tr class="sec-row"><td colspan="6">Glottal source</td></tr>
-            <tr><td><code>V</code></td><td>Voice level</td><td>dB</td><td>10 ms</td><td>1</td><td>Amplitude of the periodic source. Raising it also adds breath noise.</td></tr>
-            <tr><td><code>R</code></td><td>Pulse shape <i>R</i><sub>d</sub></td><td>–</td><td>40 ms</td><td>5</td><td>A smaller <i>R</i><sub>d</sub> gives a sharper glottal closure, stronger upper harmonics, and a brighter voice.</td></tr>
+            <tr><td><code>V</code></td><td>Voice level</td><td>dB</td><td>10 ms</td><td>1</td><td>Level of the periodic source. Breath noise scales with its amplitude.</td></tr>
+            <tr><td><code>R</code></td><td>Pulse shape <i>R</i><sub>d</sub></td><td>–</td><td>40 ms</td><td>5</td><td>A smaller <i>R</i><sub>d</sub> sharpens glottal closure and strengthens upper harmonics.</td></tr>
             <tr><td><code>breath</code></td><td>Breathiness ratio</td><td>dB</td><td>utterance</td><td>4</td><td>Breath noise relative to the voice.</td></tr>
-            <tr><td><code>H</code></td><td>Aspiration level</td><td>dB</td><td>40 ms</td><td>2</td><td>Controls glottal noise even without voicing, as in /h/ and the release of aspirated /p/, /t/, and /k/.</td></tr>
+            <tr><td><code>H</code></td><td>Aspiration level</td><td>dB</td><td>40 ms</td><td>2</td><td>Glottal noise that can occur without voicing, as in /h/ and aspirated stops.</td></tr>
             <tr class="sec-row"><td colspan="6">Frication and stop releases</td></tr>
             <tr><td><code>N</code></td><td>Frication level</td><td>dB</td><td>10 ms</td><td>3</td><td>Turbulent noise from an oral constriction or a stop release.</td></tr>
-            <tr><td><code>S</code></td><td>Frication band levels</td><td>dB</td><td>40 ms</td><td>28–34</td><td>Seven bands shape the noise spectrum, whose peak is typically higher in <i>see</i> than in <i>she</i>.</td></tr>
+            <tr><td><code>S</code></td><td>Frication band levels</td><td>dB</td><td>40 ms</td><td>28–34</td><td>Shape the frication spectrum, which typically peaks at a higher frequency in <i>see</i> than in <i>she</i>.</td></tr>
             <tr class="sec-row"><td colspan="6">Vocal tract resonances</td></tr>
             <tr><td><code>F</code></td><td>First formant F<sub>1</sub></td><td>Hz</td><td>20 ms</td><td>6</td><td>Lowering the tongue generally raises F<sub>1</sub>.</td></tr>
             <tr><td><code>F</code></td><td>Second formant F<sub>2</sub></td><td>Hz</td><td>20 ms</td><td>7</td><td>Tongue fronting tends to raise F<sub>2</sub> and lip rounding to lower it.</td></tr>
-            <tr><td><code>F</code></td><td>Third formant F<sub>3</sub></td><td>Hz</td><td>20 ms</td><td>8</td><td>Depends on tongue shape. A low F<sub>3</sub> is an important cue to English /r/.</td></tr>
-            <tr><td><code>X</code></td><td>Upper formants <span class="nb">F<sub>4</sub>, F<sub>5</sub></span></td><td>Hz</td><td>80 ms</td><td>9–10</td><td>Depend on vocal tract length and shape. Contribute to timbre.</td></tr>
+            <tr><td><code>F</code></td><td>Third formant F<sub>3</sub></td><td>Hz</td><td>20 ms</td><td>8</td><td>A low F<sub>3</sub> is a cue to English /r/.</td></tr>
+            <tr><td><code>X</code></td><td>Upper formants <span class="nb">F<sub>4</sub>, F<sub>5</sub></span></td><td>Hz</td><td>80 ms</td><td>9–10</td><td>Depend on vocal tract length and shape, contributing to timbre.</td></tr>
             <tr><td><code>B</code></td><td>Bandwidths B<sub>1</sub>–B<sub>3</sub></td><td>Hz</td><td>40 ms</td><td>11–13</td><td>Larger values speed decay and broaden the peaks at F<sub>1</sub>–F<sub>3</sub>.</td></tr>
             <tr><td><code>B4</code>, <code>B5</code></td><td>Bandwidths B<sub>4</sub>, B<sub>5</sub></td><td>Hz</td><td>utterance</td><td>14–15</td><td>Larger values broaden and weaken the peaks at F<sub>4</sub> and F<sub>5</sub>.</td></tr>
             <tr><td><code>Fh</code></td><td>Four higher resonances</td><td>Hz</td><td>utterance</td><td>35–38</td><td>Set which frequencies above F<sub>5</sub> the vocal tract emphasizes.</td></tr>
-            <tr><td><code>Bh</code></td><td>Bandwidths <span class="nb">above F<sub>5</sub></span></td><td>Hz</td><td>utterance</td><td>39–42</td><td>Damping of the <code>Fh</code> resonances. Larger values flatten their peaks.</td></tr>
+            <tr><td><code>Bh</code></td><td>Bandwidths <span class="nb">above F<sub>5</sub></span></td><td>Hz</td><td>utterance</td><td>39–42</td><td>Larger bandwidths flatten the peaks at <code>Fh</code>.</td></tr>
             <tr class="sec-row"><td colspan="6">Nasal coupling</td></tr>
-            <tr><td><code>+</code></td><td>Nasal pole F<sub>np</sub>, B<sub>np</sub></td><td>Hz</td><td>20 ms</td><td>24–25</td><td>Lowering the velum adds a low resonance at F<sub>np</sub>. A larger B<sub>np</sub> makes this peak broader and weaker.</td></tr>
-            <tr><td><code>+</code></td><td>Nasal zero F<sub>nz</sub>, B<sub>nz</sub></td><td>Hz</td><td>20 ms</td><td>26–27</td><td>Oral closure creates a dip at F<sub>nz</sub>, which typically rises from /m/ to /n/ to /ng/. A larger B<sub>nz</sub> makes it broader and shallower.</td></tr>
+            <tr><td><code>+</code></td><td>Nasal pole F<sub>np</sub>, B<sub>np</sub></td><td>Hz</td><td>20 ms</td><td>24–25</td><td>A low resonance due to nasal coupling. Increasing B<sub>np</sub> broadens and weakens the peak.</td></tr>
+            <tr><td><code>+</code></td><td>Nasal zero F<sub>nz</sub>, B<sub>nz</sub></td><td>Hz</td><td>20 ms</td><td>26–27</td><td>A spectral dip whose frequency typically rises from /m/ to /n/ to /ng/. Increasing B<sub>nz</sub> broadens the dip and reduces its depth.</td></tr>
             <tr class="sec-row"><td colspan="6">Equalization</td></tr>
-            <tr><td><code>A</code></td><td>Formant gains</td><td>dB</td><td>40 ms</td><td>16–19</td><td>Four equalizers track F<sub>1</sub>–F<sub>4</sub> and adjust the energy around them.</td></tr>
-            <tr><td><code>G</code></td><td>High-band gains</td><td>dB</td><td>80 ms</td><td>20–23</td><td>Gains at 5.6, 7.0, 8.6, and 10.2&nbsp;kHz adjust the brightness of voice and aspiration without affecting frication.</td></tr>
+            <tr><td><code>A</code></td><td>Formant gains</td><td>dB</td><td>40 ms</td><td>16–19</td><td>Adjust the energy around F<sub>1</sub>–F<sub>4</sub> as the formants move.</td></tr>
+            <tr><td><code>G</code></td><td>High-band gains</td><td>dB</td><td>80 ms</td><td>20–23</td><td>Adjust voice and aspiration at 5.6, 7.0, 8.6, and 10.2&nbsp;kHz.</td></tr>
           </tbody>
         </table>
         </div>
-        <p class="note" id="ctrl-note">The program specifies 32 time-varying controls and 11 utterance-level constants. The sampling intervals refer to the program before interpolation. Indices give each control’s position in the 43-dimensional control vector evaluated every 5&nbsp;ms. Phone duration determines the time axis and has no entry of its own.</p>
-        <p class="note">The vocal tract filters the periodic source and glottal noise, while frication bypasses it. The glottal noise amplitude is <i>a</i><sub>asp</sub> + <i>b</i>&#8239;<i>a</i><sub>v</sub>, where <i>b</i> is the linear breathiness ratio. A nasal pole and zero with equal parameters cancel. Fitted values of <i>R</i><sub>d</sub> and the bandwidths only approximate the underlying physiology. Equalizer gains have no direct physiological interpretation. They adjust spectral levels while resonance frequencies and bandwidths stay fixed.</p>
+        <p class="note" id="ctrl-note">The program specifies 32 time-varying controls and 11 utterance-level constants. Intervals describe how often each control is sampled in the program. Indices identify the components of the 43-dimensional control vector after expansion to 5&nbsp;ms frames. Duration sets the time axis and has no index.</p>
+        <p class="note">The vocal tract filters voice and glottal noise, while frication bypasses it. Fitted values of <i>R</i><sub>d</sub> and the bandwidths only approximate the underlying physiology. Equalizer gains have no direct physiological interpretation.</p>
       </div>
     </details>
   </div>
@@ -1531,7 +1531,7 @@ pau R 0.85 F 460 2620 2980,440 2670 3030 B 50 80 320 A -4 4 -6 0 S 9 -14 -11 -17
         <ul>
           <li>A temporal CNN sees 70&nbsp;ms on either side of each frame. It receives 35 of the 43 controls directly, plus two log-mel spectra computed from the controls, one for voice and one for aspiration and frication combined. The other eight controls describe the four higher resonances and enter only through the vocal tract response.</li>
           <li>The fixed split of voice power becomes a learned aperiodic fraction that varies over time and frequency. The CNN also corrects the levels of voice, aspiration, and frication and the phase offsets of the harmonics. For the noise path it also predicts a noise floor, a time-varying gain, and how strongly the noise is modulated once per pitch cycle.</li>
-          <li>The CNN has no access to text, phone labels, or speaker identity.</li>
+          <li>The CNN takes no text, phone labels, or explicit speaker conditioning as input.</li>
         </ul>
       </div>
     </div>
@@ -1652,7 +1652,7 @@ pau R 0.85 F 460 2620 2980,440 2670 3030 B 50 80 320 A -4 4 -6 0 S 9 -14 -11 -17
           <g class="link" data-group="refit">
           <path class="flow" d="M1151 342H1098Q1085 342 1085 355V759"/>
           </g>
-          <g class="part" id="tr-training-pair" data-group="refit" data-name="Training pair for the language model" data-tip="Levels are rounded to 1 dB and all controls are written out as the program p⋆. The language model learns to write p⋆ from the transcript.">
+          <g class="part" id="tr-training-pair" data-group="refit" data-name="Training pair for the language model" data-tip="Levels and gains are rounded to 1 dB and all controls are written out as the program p⋆. The language model learns to write p⋆ from the transcript.">
           <g transform="translate(112 771) scale(.8)" fill="white" stroke="#333" stroke-width="3.3" stroke-linejoin="round" stroke-linecap="round">
           <path d="M0 6 Q0 0 6 0 H46 L68 22 V84 Q68 90 62 90 H6 Q0 90 0 84Z"/>
           <path d="M46 0 V22 H68"/>
@@ -1689,7 +1689,7 @@ pau R 0.85 F 460 2620 2980,440 2670 3030 B 50 80 320 A -4 4 -6 0 S 9 -14 -11 -17
       </li>
       <li>
         <h3 class="h3">Refit the levels<small>Level refitting · per recording</small></h3>
-        <p>Resampling and neural corrections can both change the reconstructed spectrum. We freeze the trained renderer and refit each recording’s source levels, breathiness, and spectral gains, while timing, pitch, and resonances stay fixed. We round the refitted levels to the nearest decibel and write out the controls as the target program <i>p</i><sup>★</sup>.</p>
+        <p>Resampling and neural corrections can both change the reconstructed spectrum. We freeze the trained renderer and refit each recording’s source levels, breathiness, and spectral gains, while timing, pitch, and resonances stay fixed. We round the refitted levels and gains to the nearest decibel and write out the controls as the target program <i>p</i><sup>★</sup>.</p>
       </li>
     </ol>
 
@@ -1958,7 +1958,7 @@ pau R 0.85 F 460 2620 2980,440 2670 3030 B 50 80 320 A -4 4 -6 0 S 9 -14 -11 -17
       <article class="card">
         <span class="k">Digitwise median</span>
         <h3 class="h3">The median, one digit at a time</h3>
-        <p>For continuous controls, the decoder approximates the median of the predicted distribution one digit at a time. It carries a quantile <i>u</i> that starts at ½ for an unsigned value. It emits the digit whose probability interval contains <i>u</i>, then rescales <i>u</i> within that interval for the next digit.</p>
+        <p>For continuous controls such as pitch, greedy decoding ignores the numerical distance between candidate values, while sampling can introduce jitter. We therefore approximate the median, which minimizes expected absolute error. The decoder emits the digit whose probability interval contains a quantile <i>u</i>, then rescales <i>u</i> within that interval. For an unsigned value, <i>u</i> starts at ½.</p>
         <div class="ex">
           <span class="lbl">Illustration · digits 1, 2, 3 with probabilities 0.2, 0.5, 0.3</span>
           <div class="qbar" role="img" aria-label="The unit interval split into 0 to 0.2 for digit 1, 0.2 to 0.7 for digit 2, and 0.7 to 1 for digit 3. The quantile 0.5 falls in digit 2.">
@@ -1973,7 +1973,7 @@ pau R 0.85 F 460 2620 2980,440 2670 3030 B 50 80 320 A -4 4 -6 0 S 9 -14 -11 -17
       <article class="card">
         <span class="k">Cumulative switching</span>
         <h3 class="h3">Switch when staying is unlikely</h3>
-        <p>For binary decisions such as voicing, the decoder keeps a running product of the probabilities of staying in the current state and carries it across phone boundaries. When the product falls below one half, the decoder switches states and resets the product to one.</p>
+        <p>For binary decisions such as voicing, a transition may be likely over several steps even if staying in the current state is more likely at each step. The decoder therefore keeps a running product of the probabilities of staying and carries it across phone boundaries. When the product falls below one half, the decoder switches states and resets the product to one.</p>
         <div class="ex">
           <span class="lbl">Illustration · a source that is off, with a 0.3 chance of activation at each position</span>
           <div class="sw" role="img" aria-label="Position 1: running product 0.70, the source stays off. Position 2: running product 0.49, the source turns on.">
@@ -1996,7 +1996,7 @@ pau R 0.85 F 460 2620 2980,440 2670 3030 B 50 80 320 A -4 4 -6 0 S 9 -14 -11 -17
       <p class="sec-tag"><i>06</i>Results</p>
       <div>
         <h2 class="h2" id="results-h">Text-to-Speech <span class="acc">Performance</span></h2>
-        <p class="lede">We evaluate single-speaker English synthesis on LJSpeech, with 11,357 utterances for training and 200 each for validation and testing. All three systems use the same split and synthesize speech from text alone.</p>
+        <p class="lede">We evaluate single-speaker English synthesis on LJSpeech, with 11,357 utterances for training and 200 each for validation and testing.</p>
       </div>
     </header>
 
@@ -2028,16 +2028,17 @@ pau R 0.85 F 460 2620 2980,440 2670 3030 B 50 80 320 A -4 4 -6 0 S 9 -14 -11 -17
         <p>SpeechScript achieves a word error rate of <b>1.34%</b>, roughly half that of F5-TTS and a quarter that of VoiceCraft. With a UTMOS score of 4.47, it also ranks highest in predicted naturalness. Its speaker similarity is comparable to that of F5-TTS (0.810 and 0.804).</p>
         <h3 class="h3">Reconstruction from recordings</h3>
         <p>We fit programs to the test recordings to evaluate reconstruction independently of the language model. With the same renderer, speaker similarity rises from 0.810 for generated programs to 0.907 for fitted programs. Relative to the recordings, reconstruction raises word error rate from 1.59% to 1.65% and lowers UTMOS from 4.37 to 4.15.</p>
+        <p>Speech generated from text achieves a lower word error rate and a higher UTMOS score than both the recordings and their reconstructions. One possible explanation is that the language model favors more typical pronunciations that score well on both metrics, whereas fitted programs preserve more of the acoustic variation specific to each recording.</p>
       </div>
       <div>
         <dl class="defs" aria-label="Metrics">
-          <div><dt>WER</dt><dd>Corpus-level word error rate, computed with Qwen3-ASR-1.7B. Whisper’s English normalizer is applied to both reference and predicted transcripts.</dd></div>
+          <div><dt>WER</dt><dd>Word error rate, a measure of intelligibility. We transcribe the synthesized speech with Qwen3-ASR-1.7B.</dd></div>
           <div><dt>SIM-o</dt><dd>Speaker similarity: the mean cosine similarity between speaker embeddings of the synthesized and recorded versions of the same sentence. The embeddings come from WavLM Large with an ECAPA-TDNN head.</dd></div>
           <div><dt>UTMOS</dt><dd>Naturalness as estimated by the UTMOS model.</dd></div>
         </dl>
         <div class="prose gap">
           <h3 class="h3">Baselines</h3>
-          <p>VoiceCraft predicts discrete codec tokens autoregressively, while F5-TTS generates mel spectrograms via flow matching. We train both generators from scratch, retaining pretrained EnCodec for VoiceCraft and pretrained Vocos for F5-TTS. VoiceCraft and SpeechScript share the Qwen3.5-0.8B-Base architecture. Since only SpeechScript uses the pretrained backbone weights, we compare the two as complete systems.</p>
+          <p>VoiceCraft predicts discrete codec tokens autoregressively, while F5-TTS generates mel spectrograms via flow matching. We train both baselines on the same training split as SpeechScript, while retaining pretrained EnCodec for VoiceCraft and pretrained Vocos for F5-TTS. Specifically, we train F5-TTS from scratch, whereas for a fair comparison, we initialize VoiceCraft from the same pretrained Qwen3.5-0.8B-Base backbone as SpeechScript.</p>
         </div>
       </div>
     </div>
@@ -2053,7 +2054,7 @@ pau R 0.85 F 460 2620 2980,440 2670 3030 B 50 80 320 A -4 4 -6 0 S 9 -14 -11 -17
       <p class="sec-tag"><i>07</i>Editing</p>
       <div>
         <h2 class="h2" id="editing-h">Change three numbers. <span class="acc">Render again.</span></h2>
-        <p class="lede">We test how closely the rendered speech follows pitch and timing edits to one generated program per sentence, without rerunning the language model. To shift pitch by <i>s</i> semitones (st), we multiply the selected samples by 2<sup><i>s</i>/12</sup> and round to the nearest hertz. We measure the pitch change with Praat on frames voiced both before and after editing.</p>
+        <p class="lede">We test how closely the rendered speech follows pitch and timing edits to each generated test program, without rerunning the language model. To shift pitch by <i>s</i> semitones (st), we multiply the selected samples by 2<sup><i>s</i>/12</sup> and round to the nearest hertz. We measure the pitch change with Praat on frames voiced both before and after editing.</p>
       </div>
     </header>
 
@@ -2087,7 +2088,7 @@ pau R 0.85 F 460 2620 2980,440 2670 3030 B 50 80 320 A -4 4 -6 0 S 9 -14 -11 -17
       <div class="tcard">
         <div class="tbl-scroll">
           <table class="tbl res">
-            <caption><b>Global pitch shifts relative to unedited synthesis.</b> SIM-o is relative to the original recording.</caption>
+            <caption><b>Global pitch shifts relative to unedited synthesis.</b> The measured shift is the mean of the per-sentence medians. SIM-o uses the original recording as the reference.</caption>
             <thead>
               <tr><th scope="col">Target shift (st)</th><th scope="col" class="num">Measured shift (st)</th><th scope="col" class="num">WER (%) ↓</th><th scope="col" class="num">SIM-o ↑</th></tr>
             </thead>
@@ -2108,7 +2109,7 @@ pau R 0.85 F 460 2620 2980,440 2670 3030 B 50 80 320 A -4 4 -6 0 S 9 -14 -11 -17
       <div class="prose">
         <h3 class="h3">Combining edits</h3>
         <p>In each sentence, we choose an interior word with one primary stress. We raise the pitch of the stressed syllable by three semitones (the accent edit), insert 200&nbsp;ms of silence before the word (the pause edit), or do both. To compare each edit with the original, we align corresponding phones and exclude the added silence.</p>
-        <p>The pause adds 200&nbsp;ms with or without the accent. For both edits with the accent, the mean absolute pitch change is about 1.6 semitones across the word, including unstressed syllables. More than 200&nbsp;ms from the word, it stays <b>below 0.03 semitones</b> for all three edits.</p>
+        <p>The pause lengthens the rendered utterance by 200&nbsp;ms on average, with or without the accent. For both edits with the accent, the mean absolute pitch change is about 1.6 semitones across the word, including unstressed syllables. More than 200&nbsp;ms from the word, it stays <b>below 0.03 semitones</b> for all three edits.</p>
       </div>
       <div class="tcard">
         <div class="tbl-scroll">
